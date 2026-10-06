@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Request Details | MANUFA</title>
+
+    <link
+        rel="stylesheet"
+        href="css/request-details.css"
+    >
+
+</head>
+
+
+<body>
+
+
+    <!-- NAVBAR -->
+
+    <header class="navbar">
+
+        <div class="logo">
+            MANUFA<span>.</span>
+        </div>
+
+
+        <nav>
+
+            <a href="manufacturer-dashboard.html">
+                Dashboard
+            </a>
+
+            <a href="marketplace.html">
+                Marketplace
+            </a>
+
+            <a href="#">
+                Messages
+            </a>
+
+            <a href="manufacturer.html?id=apex-apparel">
+                My Profile
+            </a>
+
+        </nav>
+
+
+        <a
+            href="manufacturer-dashboard.html"
+            class="back-button"
+        >
+            ← Dashboard
+        </a>
+
+    </header>
+
+
+
+    <!-- PAGE -->
+
+    <main class="request-page">
+
+
+        <!-- HEADER -->
+
+        <section class="request-header">
+
+            <div>
+
+                <p class="small-heading">
+                    MANUFACTURING REQUEST
+                </p>
+
+                <h1 id="request-product">
+                    Request
+                </h1>
+
+                <p id="request-date">
+                    Date
+                </p>
+
+            </div>
+
+
+            <div
+                id="request-status"
+                class="status"
+            >
+                Pending
+            </div>
+
+        </section>
+
+
+
+        <!-- REQUEST CONTENT -->
+
+        <section class="request-layout">
+
+
+            <!-- MAIN DETAILS -->
+
+            <div class="request-main">
+
+
+                <div class="detail-card">
+
+                    <p class="card-label">
+                        BRAND
+                    </p>
+
+                    <h2 id="request-brand">
+                        Brand Name
+                    </h2>
+
+                </div>
+
+
+
+                <div class="detail-card">
+
+                    <p class="card-label">
+                        PRODUCT
+                    </p>
+
+                    <h2 id="request-product-detail">
+                        Product
+                    </h2>
+
+                </div>
+
+
+
+                <div class="detail-card">
+
+                    <p class="card-label">
+                        MESSAGE FROM BRAND
+                    </p>
+
+                    <p
+                        id="request-message"
+                        class="message"
+                    >
+                        Message
+                    </p>
+
+                </div>
+
+
+            </div>
+
+
+
+            <!-- SIDE INFORMATION -->
+
+            <aside class="request-sidebar">
+
+
+                <div class="detail-card">
+
+                    <p class="card-label">
+                        QUANTITY
+                    </p>
+
+                    <strong id="request-quantity">
+                        0 pieces
+                    </strong>
+
+                </div>
+
+
+
+                <div class="detail-card">
+
+                    <p class="card-label">
+                        BRAND BUDGET
+                    </p>
+
+                    <strong id="request-budget">
+                        ₦0
+                    </strong>
+
+                </div>
+
+
+
+                <!-- ACTIONS -->
+
+                <div
+                    id="request-actions"
+                    class="action-card"
+                >
+
+                    <button
+                        id="accept-button"
+                        class="accept-button"
+                    >
+                        Accept Request
+                    </button>
+
+
+                    <button
+                        id="decline-button"
+                        class="decline-button"
+                    >
+                        Decline Request
+                    </button>
+
+                </div>
+
+
+            </aside>
+
+
+        </section>
+
+
+    </main>
+
+
+
+    <!-- FOOTER -->
+
+    <footer>
+
+        <p>
+            © 2026 MANUFA. All rights reserved.
+        </p>
+
+    </footer>
+
+
+
+    <script src="js/request-details.js"></script>
+
+</body>
+
+</html>

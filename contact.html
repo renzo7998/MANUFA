@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Contact Manufacturer | MANUFA</title>
+
+    <link
+        rel="stylesheet"
+        href="css/contact.css"
+    >
+
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+
+    <header class="contact-header">
+
+        <div class="contact-logo">
+            <a href="index.html">MANUFA</a>
+        </div>
+
+        <nav>
+
+            <a href="marketplace.html">
+                Manufacturers
+            </a>
+
+            <a href="#">
+                Categories
+            </a>
+
+            <a href="#">
+                How It Works
+            </a>
+
+        </nav>
+
+        <div class="header-actions">
+
+            <a href="#">
+                Login
+            </a>
+
+            <a href="#" class="signup-btn">
+                Sign Up
+            </a>
+
+        </div>
+
+    </header>
+
+
+    <!-- MAIN -->
+
+    <main class="contact-container">
+
+        <a
+            href="javascript:history.back()"
+            class="back-button"
+        >
+            ← Back
+        </a>
+
+
+        <section class="contact-card">
+
+            <div class="contact-heading">
+
+                <span class="small-heading">
+                    MANUFACTURER
+                </span>
+
+                <h1>
+                    Contact
+                    <span id="manufacturer-name">
+                        Manufacturer
+                    </span>
+                </h1>
+
+                <p>
+                    Tell the manufacturer what you want
+                    to produce and they'll be able to
+                    respond to your request.
+                </p>
+
+            </div>
+
+
+            <!-- FORM -->
+
+            <form id="contact-form">
+
+                <div class="form-group">
+
+                    <label for="brand-name">
+                        Your Brand Name
+                    </label>
+
+                    <input
+                        type="text"
+                        id="brand-name"
+                        placeholder="e.g. AZERON"
+                        required
+                    >
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="product-type">
+                        What do you want to manufacture?
+                    </label>
+
+                    <select id="product-type" required>
+
+                        <option value="">
+                            Select product
+                        </option>
+
+                        <option value="t-shirt">
+                            T-Shirt
+                        </option>
+
+                        <option value="hoodie">
+                            Hoodie
+                        </option>
+
+                        <option value="tracksuit">
+                            Tracksuit
+                        </option>
+
+                        <option value="jacket">
+                            Jacket
+                        </option>
+
+                        <option value="other">
+                            Other
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <div class="form-row">
+
+                    <div class="form-group">
+
+                        <label for="quantity">
+                            Estimated Quantity
+                        </label>
+
+                        <input
+                            type="number"
+                            id="quantity"
+                            placeholder="e.g. 100"
+                            min="1"
+                            required
+                        >
+
+                    </div>
+
+
+                    <div class="form-group">
+
+                        <label for="budget">
+                            Budget Per Piece
+                        </label>
+
+                        <input
+                            type="number"
+                            id="budget"
+                            placeholder="₦"
+                            min="0"
+                        >
+
+                    </div>
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="message">
+                        Message
+                    </label>
+
+                    <textarea
+                        id="message"
+                        rows="7"
+                        placeholder="Tell the manufacturer about your design, fabric, quantity, branding, deadline, etc."
+                        required
+                    ></textarea>
+
+                </div>
+
+
+                <button
+                    type="submit"
+                    class="send-button"
+                >
+                    Send Request
+                </button>
+
+            </form>
+
+        </section>
+
+    </main>
+
+
+    <footer>
+
+        <div class="footer-logo">
+            MANUFA
+        </div>
+
+        <p>
+            Connecting clothing brands with manufacturers.
+        </p>
+
+        <p>
+            © 2026 MANUFA. All rights reserved.
+        </p>
+
+    </footer>
+
+
+    <script src="js/contact.js"></script>
+
+</body>
+
+</html>

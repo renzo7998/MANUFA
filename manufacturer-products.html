@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Products & Services | MANUFA</title>
+
+    <link
+        rel="stylesheet"
+        href="css/manufacturer-products.css"
+    >
+
+</head>
+
+
+<body>
+
+
+    <!-- NAVBAR -->
+
+    <header class="navbar">
+
+        <div class="logo">
+            MANUFA<span>.</span>
+        </div>
+
+
+        <nav class="main-nav">
+
+            <a href="manufacturer-dashboard.html">
+                Dashboard
+            </a>
+
+            <a href="marketplace.html">
+                Marketplace
+            </a>
+
+            <a href="manufacturer-messages.html">
+                Messages
+            </a>
+
+            <a href="manufacturer.html">
+                My Profile
+            </a>
+
+        </nav>
+
+
+        <a
+            href="manufacturer-profile.html"
+            class="profile-link"
+        >
+            Profile
+        </a>
+
+    </header>
+
+
+
+    <!-- PAGE -->
+
+    <main class="products-page">
+
+
+        <!-- HEADER -->
+
+        <section class="page-header">
+
+            <p class="small-heading">
+                MANUFACTURER
+            </p>
+
+            <h1>
+                Products & Services
+            </h1>
+
+            <p>
+                Add the products and manufacturing
+                services your business offers to brands.
+            </p>
+
+        </section>
+
+
+
+        <!-- ADD PRODUCT CARD -->
+
+        <section class="product-card">
+
+            <form id="product-form">
+
+
+                <!-- PRODUCT INFORMATION -->
+
+                <div class="form-section">
+
+                    <div class="section-heading">
+
+                        <h2>
+                            Product Information
+                        </h2>
+
+                        <p>
+                            Tell brands what you manufacture.
+                        </p>
+
+                    </div>
+
+
+                    <div class="form-grid">
+
+
+                        <!-- PRODUCT NAME -->
+
+                        <div class="form-group">
+
+                            <label for="product-name">
+                                Product Name
+                            </label>
+
+                            <input
+                                type="text"
+                                id="product-name"
+                                placeholder="e.g. Custom T-Shirts"
+                                required
+                            >
+
+                        </div>
+
+
+                        <!-- CATEGORY -->
+
+                        <div class="form-group">
+
+                            <label for="category">
+                                Category
+                            </label>
+
+                            <select
+                                id="category"
+                                required
+                            >
+
+                                <option value="">
+                                    Select category
+                                </option>
+
+                                <option value="T-Shirts">
+                                    T-Shirts
+                                </option>
+
+                                <option value="Hoodies">
+                                    Hoodies
+                                </option>
+
+                                <option value="Tracksuits">
+                                    Tracksuits
+                                </option>
+
+                                <option value="Jackets">
+                                    Jackets
+                                </option>
+
+                                <option value="Pants">
+                                    Pants
+                                </option>
+
+                                <option value="Shorts">
+                                    Shorts
+                                </option>
+
+                                <option value="Dresses">
+                                    Dresses
+                                </option>
+
+                                <option value="Other">
+                                    Other
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- DESCRIPTION -->
+
+                    <div class="form-group">
+
+                        <label for="description">
+                            Product Description
+                        </label>
+
+                        <textarea
+                            id="description"
+                            rows="5"
+                            placeholder="Describe the product or service you offer..."
+                            required
+                        ></textarea>
+
+                    </div>
+
+
+
+                    <!-- PRODUCT IMAGES -->
+
+                   <div class="form-group">
+
+    <label for="product-image">
+        Product Images
+    </label>
+
+    <input
+        type="file"
+        id="product-image"
+        name="product-image"
+        accept="image/*"
+        multiple
+        required
+    >
+
+    <span class="input-note">
+        You can select up to 6 images. The first image will be the main product image.
+    </span>
+
+</div>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- PRODUCTION DETAILS -->
+
+                <div class="form-section">
+
+                    <div class="section-heading">
+
+                        <h2>
+                            Production Details
+                        </h2>
+
+                        <p>
+                            Give brands an idea of your
+                            production requirements and pricing.
+                        </p>
+
+                    </div>
+
+
+                    <div class="form-grid">
+
+
+                        <!-- MOQ -->
+
+                        <div class="form-group">
+
+                            <label for="moq">
+                                Minimum Order Quantity
+                            </label>
+
+                            <input
+                                type="number"
+                                id="moq"
+                                placeholder="e.g. 50"
+                                min="1"
+                                required
+                            >
+
+                            <span class="input-note">
+                                The minimum number of pieces a
+                                brand must order.
+                            </span>
+
+                        </div>
+
+
+
+                        <!-- PRICE -->
+
+                        <div class="form-group">
+
+                            <label for="price">
+                                Starting Price Per Piece
+                            </label>
+
+                            <input
+                                type="number"
+                                id="price"
+                                placeholder="e.g. 8500"
+                                min="0"
+                                required
+                            >
+
+                            <span class="input-note">
+                                Enter the starting price in Naira.
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- PRODUCTION TYPE -->
+
+                    <div class="form-group">
+
+                        <label for="production-type">
+                            Production Type
+                        </label>
+
+                        <select
+                            id="production-type"
+                            required
+                        >
+
+                            <option value="">
+                                Select production type
+                            </option>
+
+                            <option value="Cut & Sew">
+                                Cut & Sew
+                            </option>
+
+                            <option value="Private Label">
+                                Private Label
+                            </option>
+
+                            <option value="Full Package">
+                                Full Package
+                            </option>
+
+                            <option value="Print & Embroidery">
+                                Print & Embroidery
+                            </option>
+
+                            <option value="Custom Manufacturing">
+                                Custom Manufacturing
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- SAVE -->
+
+                <div class="form-actions">
+
+                    <button
+                        type="submit"
+                        class="save-button"
+                    >
+                        Add Product
+                    </button>
+
+                </div>
+
+
+            </form>
+
+        </section>
+
+
+
+        <!-- MY PRODUCTS -->
+
+        <section class="products-list-section">
+
+            <div class="section-heading">
+
+                <div>
+
+                    <p class="small-heading">
+                        YOUR CATALOG
+                    </p>
+
+                    <h2>
+                        My Products
+                    </h2>
+
+                    <p>
+                        Products currently displayed on your
+                        public manufacturer profile.
+                    </p>
+
+                </div>
+
+
+                <span id="product-count">
+                    0 products
+                </span>
+
+            </div>
+
+
+            <div
+                id="products-list"
+                class="products-list"
+            >
+
+                <!-- Products will appear here -->
+
+            </div>
+
+        </section>
+
+
+    </main>
+
+
+
+    <!-- FOOTER -->
+
+    <footer>
+
+        <p>
+            © 2026 MANUFA. All rights reserved.
+        </p>
+
+    </footer>
+
+
+
+    <script src="js/manufacturer-products.js"></script>
+
+</body>
+
+</html>
