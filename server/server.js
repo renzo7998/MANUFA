@@ -1,6 +1,7 @@
 require("dotenv").config();
 require("./async-errors");
 const express = require("express");
+const cors = require("cors");
 const http = require("http");
 const path = require("path");
 
@@ -8,6 +9,11 @@ const { UPLOAD_DIR } = require("./uploads");
 const realtime = require("./realtime");
 
 const app = express();
+
+app.use(cors({
+  origin: "https://renzo7998.github.io"
+}));
+
 const server = http.createServer(app);
 realtime.attach(server);
 
@@ -53,6 +59,6 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: "Something went wrong on the server." });
 });
 
-server.listen(PORT, () => {
-  console.log(`MANUFA is running at http://localhost:${PORT}`);
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`MANUFA is running on port ${PORT}`);
 });

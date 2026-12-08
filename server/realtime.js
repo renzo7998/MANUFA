@@ -4,7 +4,12 @@ const { verifyToken } = require("./auth");
 let io = null;
 
 function attach(httpServer) {
-  io = new Server(httpServer);
+  io = new Server(httpServer, {
+    cors: {
+      origin: "https://renzo7998.github.io",
+      methods: ["GET", "POST"]
+    }
+  });
 
   // Only logged-in users may connect
   io.use((socket, next) => {
