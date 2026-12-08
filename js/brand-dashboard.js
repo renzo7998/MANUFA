@@ -5,22 +5,9 @@ const currentUser =
 
 if (!currentUser) {
     window.location.href = "login.html";
+} else if (currentUser.accountType !== "brand") {
+    window.location.href = "manufacturer-dashboard.html";
 }
-
-
-/* =========================
-   LOAD BRAND PROFILE
-========================= */
-
-const brandProfiles =
-    JSON.parse(
-        localStorage.getItem("manufaBrandProfiles")
-    ) || [];
-
-const brandProfile =
-    brandProfiles.find(function(profile) {
-        return profile.userId === currentUser.id;
-    });
 
 
 /* =========================
@@ -32,198 +19,71 @@ const currentUserName =
 
 if (currentUserName) {
 
-    if (brandProfile && brandProfile.brandName) {
+    currentUserName.textContent = currentUser.name;
 
-        currentUserName.textContent =
-            brandProfile.brandName;
+    api("/brands/me")
+        .then(function (data) {
 
-    } else {
+            if (data.profile && data.profile.brandName) {
+                currentUserName.textContent = data.profile.brandName;
+            }
 
-        currentUserName.textContent =
-            currentUser.name;
+        })
+        .catch(function () {
+            /* keep the account name */
+        });
 
-    }
 }
 
 
 /* =========================
-   LOAD REQUESTS
+   NUMBERS (from the database)
 ========================= */
 
-const allRequests =
-    JSON.parse(
-        localStorage.getItem("manufaRequests")
-    ) || [];
+const requestCount = document.querySelector("#request-count");
+const messageCount = document.querySelector("#message-count");
 
+api("/dashboard")
+    .then(function (stats) {
 
-/*
-    Only show requests created
-    by the currently logged-in brand.
-*/
+        if (requestCount) {
+            requestCount.textContent = stats.conversations;
+        }
 
-const brandRequests =
-    allRequests.filter(function(request) {
+        if (messageCount) {
+            messageCount.textContent = stats.unread;
+        }
 
-        return (
-            request.brandUserId === currentUser.id
-        );
-
+    })
+    .catch(function () {
+        /* leave the zeros */
     });
 
 
 /* =========================
-   LOAD SAVED MANUFACTURERS
+   RECENT CONVERSATIONS
 ========================= */
 
-const savedManufacturers =
-    JSON.parse(
-        localStorage.getItem(
-            "manufaSavedManufacturers"
-        )
-    ) || [];
+const conversationCards = document.querySelector(".request-list");
 
+if (conversationCards) {
 
-/* =========================
-   DASHBOARD DATA
-========================= */
+    api("/conversations")
+        .then(function (data) {
 
-const brandData = {
+            renderConversationCards(
+                conversationCards,
+                data.conversations,
+                function (conversation) {
+                    return "messages.html?open=" + conversation.id;
+                },
+                "No conversations yet",
+                "Find a manufacturer and tap Contact Manufacturer to start chatting."
+            );
 
-    requests:
-        brandRequests,
-
-    messages:
-        5,
-
-    savedManufacturers:
-        savedManufacturers.length
-
-};
-
-
-/* =========================
-   DASHBOARD STATS
-========================= */
-
-const requestCards =
-    document.querySelector(".request-list");
-
-const dashboardCards =
-    document.querySelectorAll(
-        ".dashboard-card strong"
-    );
-
-
-if (dashboardCards.length >= 3) {
-
-    dashboardCards[0].textContent =
-        brandData.requests.length;
-
-    dashboardCards[1].textContent =
-        brandData.messages;
-
-    dashboardCards[2].textContent =
-        brandData.savedManufacturers;
-
-}
-
-
-/* =========================
-   REQUEST LIST
-========================= */
-
-if (requestCards) {
-
-    requestCards.innerHTML = "";
-
-
-    /* NO REQUESTS */
-
-    if (brandData.requests.length === 0) {
-
-        requestCards.innerHTML = `
-
-            <div class="request-card">
-
-                <div>
-
-                    <h3>
-                        No manufacturing requests yet
-                    </h3>
-
-                    <p>
-                        Find a manufacturer and send
-                        your first production request.
-                    </p>
-
-                </div>
-
-            </div>
-
-        `;
-
-    }
-
-
-    /* SHOW REQUESTS */
-
-    else {
-
-        brandData.requests.forEach(
-            function(request) {
-
-                const requestCard =
-                    document.createElement("div");
-
-                requestCard.classList.add(
-                    "request-card"
-                );
-
-
-                requestCard.innerHTML = `
-
-                    <div>
-
-                        <h3>
-                            ${request.manufacturer}
-                        </h3>
-
-                        <p>
-                            ${request.product}
-                        </p>
-
-                        <span>
-                            ${request.quantity} pieces
-                        </span>
-
-                    </div>
-
-
-                    <div>
-
-                        <div
-                            class="request-status status-${request.status.toLowerCase().replace(/\s+/g, "-")}"
-                        >
-                            ${request.status}
-                        </div>
-
-
-                        <p class="request-date">
-                            ${request.date || ""}
-                        </p>
-
-                    </div>
-
-                `;
-
-
-                requestCards.appendChild(
-                    requestCard
-                );
-
-            }
-        );
-
-    }
+        })
+        .catch(function () {
+            conversationCards.innerHTML = "";
+        });
 
 }

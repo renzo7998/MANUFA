@@ -1,18 +1,16 @@
+/* =========================
+   CHECK LOGIN
+========================= */
+
 const currentUser =
     JSON.parse(
         localStorage.getItem("manufaCurrentUser")
     );
 
-
-/* =========================
-   CHECK LOGIN
-========================= */
-
 if (!currentUser) {
-
-    window.location.href =
-        "login.html";
-
+    window.location.href = "login.html";
+} else if (currentUser.accountType !== "manufacturer") {
+    window.location.href = "brand-profile.html";
 }
 
 
@@ -37,548 +35,174 @@ const profileImagePreview =
 const profileImagePlaceholder =
     document.querySelector("#profile-image-placeholder");
 
+// Either a path already saved on the server ("/uploads/...")
+// or a new picture the user just chose (a data URL).
 let profileImage = "";
 
+profileImageInput.addEventListener("change", function () {
 
-profileImageInput.addEventListener(
-    "change",
-    function () {
+    const file = profileImageInput.files[0];
 
-        const file =
-            profileImageInput.files[0];
-
-        if (!file) {
-            return;
-        }
-
-
-        if (!file.type.startsWith("image/")) {
-
-            alert(
-                "Please select a valid image."
-            );
-
-            profileImageInput.value = "";
-
-            return;
-        }
-
-
-        if (
-            file.size >
-            2 * 1024 * 1024
-        ) {
-
-            alert(
-                "Profile picture must be smaller than 2MB."
-            );
-
-            profileImageInput.value = "";
-
-            return;
-        }
-
-
-        const reader =
-            new FileReader();
-
-
-        reader.onload =
-            function (event) {
-
-                profileImage =
-                    event.target.result;
-
-                profileImagePreview.src =
-                    profileImage;
-
-                profileImagePreview.classList.add(
-                    "has-image"
-                );
-
-                profileImagePlaceholder.style.display =
-                    "none";
-
-            };
-
-
-        reader.readAsDataURL(file);
-
+    if (!file) {
+        return;
     }
-);
+
+    if (!file.type.startsWith("image/")) {
+        alert("Please select a valid image.");
+        profileImageInput.value = "";
+        return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+        alert("Profile picture must be smaller than 2MB.");
+        profileImageInput.value = "";
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function (event) {
+        profileImage = event.target.result;
+        profileImagePreview.src = profileImage;
+        profileImagePreview.classList.add("has-image");
+        profileImagePlaceholder.style.display = "none";
+    };
+
+    reader.readAsDataURL(file);
+
+});
 
 
 /* =========================
-   BUSINESS INFORMATION
+   FORM FIELDS
 ========================= */
 
-const businessNameInput =
-    document.querySelector("#business-name");
-
-const yearsInput =
-    document.querySelector("#years");
-
-const descriptionInput =
-    document.querySelector("#description");
-
-
-/* =========================
-   MANUFACTURING SERVICES
-========================= */
-
-const categoryInputs =
-    document.querySelectorAll(
-        'input[name="category"]'
-    );
-
-const moqInput =
-    document.querySelector("#moq");
-
-const priceInput =
-    document.querySelector("#price");
-
-
-/* =========================
-   LOCATION
-========================= */
-
-const countryInput =
-    document.querySelector("#country");
-
-const cityInput =
-    document.querySelector("#city");
-
-const addressInput =
-    document.querySelector("#address");
-
-
-/* =========================
-   GET SAVED PROFILES
-========================= */
-
-const savedProfiles =
-    JSON.parse(
-        localStorage.getItem(
-            "manufaManufacturerProfiles"
-        )
-    ) || [];
-
-
-/* =========================
-   FIND CURRENT PROFILE
-========================= */
-
-const savedProfile =
-    savedProfiles.find(function(profile) {
-
-        return (
-            profile.userId ===
-            currentUser.id
-        );
-
-    });
+const businessNameInput = document.querySelector("#business-name");
+const yearsInput = document.querySelector("#years");
+const descriptionInput = document.querySelector("#description");
+const categoryInputs = document.querySelectorAll('input[name="category"]');
+const moqInput = document.querySelector("#moq");
+const priceInput = document.querySelector("#price");
+const countryInput = document.querySelector("#country");
+const cityInput = document.querySelector("#city");
+const addressInput = document.querySelector("#address");
 
 
 /* =========================
    LOAD EXISTING PROFILE
 ========================= */
 
-if (savedProfile) {
+async function loadProfile() {
 
+    try {
 
-    /* PROFILE IMAGE */
+        const data = await api("/manufacturers/me");
+        const saved = data.profile;
 
-    if (savedProfile.profileImage) {
+        if (!saved) {
+            return;
+        }
 
-        profileImage =
-            savedProfile.profileImage;
+        if (saved.profileImage) {
+            profileImage = saved.profileImage;
+            profileImagePreview.src = profileImage;
+            profileImagePreview.classList.add("has-image");
+            profileImagePlaceholder.style.display = "none";
+        }
 
-        profileImagePreview.src =
-            profileImage;
+        businessNameInput.value = saved.name || "";
+        yearsInput.value = saved.years ?? "";
+        descriptionInput.value = saved.description || "";
 
-        profileImagePreview.classList.add(
-            "has-image"
-        );
+        categoryInputs.forEach(function (input) {
+            input.checked = (saved.categories || []).includes(input.value);
+        });
 
-        profileImagePlaceholder.style.display =
-            "none";
+        moqInput.value = saved.moq ?? "";
+        priceInput.value = saved.price ?? "";
+        countryInput.value = saved.country || "";
+        cityInput.value = saved.city || "";
+        addressInput.value = saved.address || "";
+
+    } catch (error) {
+
+        alert(error.message);
 
     }
 
-
-    /* BUSINESS */
-
-    businessNameInput.value =
-        savedProfile.name || "";
-
-    yearsInput.value =
-        savedProfile.years || "";
-
-    descriptionInput.value =
-        savedProfile.description || "";
-
-
-    /* CATEGORIES */
-
-    const savedCategories =
-        savedProfile.categories || [];
-
-
-    categoryInputs.forEach(
-        function(input) {
-
-            if (
-                savedCategories.includes(
-                    input.value
-                )
-            ) {
-
-                input.checked = true;
-
-            }
-
-        }
-    );
-
-
-    /* MOQ */
-
-    moqInput.value =
-        savedProfile.moq || "";
-
-
-    /* PRICE */
-
-    priceInput.value =
-        savedProfile.price || "";
-
-
-    /* LOCATION */
-
-    countryInput.value =
-        savedProfile.country || "";
-
-    cityInput.value =
-        savedProfile.city || "";
-
-    addressInput.value =
-        savedProfile.address || "";
-
 }
+
+loadProfile();
 
 
 /* =========================
    SAVE PROFILE
 ========================= */
 
-profileForm.addEventListener(
-    "submit",
-    function(event) {
+profileForm.addEventListener("submit", async function (event) {
 
-        event.preventDefault();
+    event.preventDefault();
 
+    const categories = [];
 
-        /* =========================
-           GET BUSINESS VALUES
-        ========================= */
+    categoryInputs.forEach(function (input) {
+        if (input.checked) {
+            categories.push(input.value);
+        }
+    });
 
-        const businessName =
-            businessNameInput.value.trim();
+    const body = {
+        name: businessNameInput.value.trim(),
+        years: yearsInput.value,
+        description: descriptionInput.value.trim(),
+        categories: categories,
+        moq: moqInput.value,
+        price: priceInput.value,
+        country: countryInput.value,
+        city: cityInput.value.trim(),
+        address: addressInput.value.trim(),
+        profileImage: profileImage
+    };
 
-        const years =
-            yearsInput.value;
+    if (
+        !body.name ||
+        !body.years ||
+        !body.description ||
+        categories.length === 0 ||
+        !body.moq ||
+        !body.price ||
+        !body.country ||
+        !body.city
+    ) {
+        alert("Please complete all required fields.");
+        return;
+    }
 
-        const description =
-            descriptionInput.value.trim();
+    const button = profileForm.querySelector('button[type="submit"]');
+    button.disabled = true;
 
+    try {
 
-        /* =========================
-           GET CATEGORIES
-        ========================= */
+        const data = await api("/manufacturers/me", {
+            method: "PUT",
+            body: body
+        });
 
-        const categories = [];
+        saveUser(data.user);
 
-
-        categoryInputs.forEach(
-            function(input) {
-
-                if (input.checked) {
-
-                    categories.push(
-                        input.value
-                    );
-
-                }
-
-            }
+        flash(
+            data.created
+                ? "Your manufacturer profile has been created successfully."
+                : "Your manufacturer profile has been updated successfully."
         );
 
+        window.location.href = "manufacturer-dashboard.html";
 
-        /* =========================
-           GET MOQ & PRICE
-        ========================= */
+    } catch (error) {
 
-        const moq =
-            moqInput.value;
-
-        const price =
-            priceInput.value;
-
-
-        /* =========================
-           GET LOCATION
-        ========================= */
-
-        const country =
-            countryInput.value;
-
-        const city =
-            cityInput.value.trim();
-
-        const address =
-            addressInput.value.trim();
-
-
-        /* =========================
-           VALIDATION
-        ========================= */
-
-        if (
-            !businessName ||
-            !years ||
-            !description ||
-            categories.length === 0 ||
-            !moq ||
-            !price ||
-            !country ||
-            !city
-        ) {
-
-            alert(
-                "Please complete all required fields."
-            );
-
-            return;
-
-        }
-
-
-        /* =========================
-           CREATE PROFILE
-        ========================= */
-
-        const manufacturerProfile = {
-
-            id:
-                savedProfile
-                    ? savedProfile.id
-                    : Date.now(),
-
-            userId:
-                currentUser.id,
-
-            accountType:
-                "manufacturer",
-
-
-            /* BUSINESS */
-
-            name:
-                businessName,
-
-            years:
-                Number(years),
-
-            description:
-                description,
-
-
-            /* SERVICES */
-
-            categories:
-                categories,
-
-            moq:
-                Number(moq),
-
-            price:
-                Number(price),
-
-
-            /* MARKETPLACE DATA */
-
-            rating:
-                savedProfile
-                    ? savedProfile.rating || 0
-                    : 0,
-
-            verified:
-                savedProfile
-                    ? savedProfile.verified || false
-                    : false,
-
-            responseRate:
-                savedProfile
-                    ? savedProfile.responseRate || 0
-                    : 0,
-
-
-            /* LOCATION */
-
-            country:
-                country,
-
-            city:
-                city,
-
-            address:
-                address,
-
-            location:
-                `${city}, ${country}`,
-
-
-            /* IMAGE */
-
-            profileImage:
-                profileImage,
-
-
-            /* STATUS */
-
-            profileComplete:
-                true
-
-        };
-
-
-        /* =========================
-           FIND EXISTING PROFILE
-        ========================= */
-
-        const profileIndex =
-            savedProfiles.findIndex(
-                function(profile) {
-
-                    return (
-                        profile.userId ===
-                        currentUser.id
-                    );
-
-                }
-            );
-
-
-        /* =========================
-           UPDATE OR CREATE
-        ========================= */
-
-        if (profileIndex !== -1) {
-
-            savedProfiles[profileIndex] =
-                manufacturerProfile;
-
-        } else {
-
-            savedProfiles.push(
-                manufacturerProfile
-            );
-
-        }
-
-
-        /* =========================
-           SAVE PROFILE DATABASE
-        ========================= */
-
-        localStorage.setItem(
-            "manufaManufacturerProfiles",
-            JSON.stringify(
-                savedProfiles
-            )
-        );
-
-
-        /* =========================
-           UPDATE CURRENT USER
-        ========================= */
-
-        currentUser.profileComplete =
-            true;
-
-        localStorage.setItem(
-            "manufaCurrentUser",
-            JSON.stringify(
-                currentUser
-            )
-        );
-
-
-        /* =========================
-           UPDATE USERS DATABASE
-        ========================= */
-
-        const users =
-            JSON.parse(
-                localStorage.getItem(
-                    "manufaUsers"
-                )
-            ) || [];
-
-
-        const userIndex =
-            users.findIndex(
-                function(user) {
-
-                    return (
-                        user.id ===
-                        currentUser.id
-                    );
-
-                }
-            );
-
-
-        if (userIndex !== -1) {
-
-            users[userIndex].profileComplete =
-                true;
-
-            localStorage.setItem(
-                "manufaUsers",
-                JSON.stringify(
-                    users
-                )
-            );
-
-        }
-
-
-        /* =========================
-           SUCCESS MESSAGE
-        ========================= */
-
-        if (savedProfile) {
-
-            alert(
-                "Your manufacturer profile has been updated successfully."
-            );
-
-        } else {
-
-            alert(
-                "Your manufacturer profile has been created successfully."
-            );
-
-        }
-
-
-        /* =========================
-           GO TO PUBLIC PROFILE
-        ========================= */
-
-        window.location.href =
-            "manufacturer.html";
+        alert(error.message);
+        button.disabled = false;
 
     }
-);
+
+});

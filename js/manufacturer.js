@@ -29,202 +29,37 @@ const manufacturerId =
     urlParams.get("id");
 
 
-/* =========================
-   SAVED MANUFACTURER PROFILES
-========================= */
-
-const manufacturerProfiles =
-    JSON.parse(
-        localStorage.getItem(
-            "manufaManufacturerProfiles"
-        )
-    ) || [];
-
+(async function () {
 
 /* =========================
-   FIND SAVED MANUFACTURER
+   LOAD PROFILE FROM SERVER
 ========================= */
 
 let currentProfile = null;
 
+try {
 
-/*
-    If there is an ID in the URL,
-    try to find that manufacturer.
-*/
+    const data = manufacturerId
+        ? await api("/manufacturers/" + encodeURIComponent(manufacturerId))
+        : await api("/manufacturers/me");
 
-if (manufacturerId) {
+    currentProfile = data.profile;
 
-    currentProfile =
-        manufacturerProfiles.find(
-            function(profile) {
+} catch (error) {
 
-                return (
-                    String(profile.id) ===
-                    String(manufacturerId)
-                );
-
-            }
-        );
+    currentProfile = null;
 
 }
-
-
-/*
-    If there is no URL ID,
-    show the logged-in manufacturer's
-    own profile.
-*/
-
-if (!manufacturerId) {
-
-    currentProfile =
-        manufacturerProfiles.find(
-            function(profile) {
-
-                return (
-                    profile.userId ===
-                    currentUser.id
-                );
-
-            }
-        );
-
-}
-
-
-/* =========================
-   DEMO MANUFACTURERS
-========================= */
-
-const demoManufacturers = [
-
-    {
-        id: "apex-apparel",
-        name: "Apex Apparel",
-        location: "Lagos, Nigeria",
-        category: "T-Shirts",
-        moq: 50,
-        price: 8500,
-        rating: 4.8,
-        verified: true,
-        responseRate: 96,
-        years: 8,
-        description:
-            "Professional clothing manufacturer specializing in premium T-shirts and streetwear production."
-    },
-
-    {
-        id: "urban-stitch",
-        name: "Urban Stitch Factory",
-        location: "Lagos, Nigeria",
-        category: "Hoodies",
-        moq: 100,
-        price: 12000,
-        rating: 4.6,
-        verified: true,
-        responseRate: 91,
-        years: 6,
-        description:
-            "Experienced manufacturer specializing in hoodies, sweatshirts and custom streetwear."
-    },
-
-    {
-        id: "prime-tracksuits",
-        name: "Prime Tracksuits",
-        location: "Abuja, Nigeria",
-        category: "Tracksuits",
-        moq: 50,
-        price: 15000,
-        rating: 4.7,
-        verified: false,
-        responseRate: 88,
-        years: 5,
-        description:
-            "Tracksuit and sportswear manufacturer serving growing clothing brands."
-    },
-
-    {
-        id: "guangzhou-fashion",
-        name: "Guangzhou Fashion Works",
-        location: "Guangzhou, China",
-        category: "T-Shirts",
-        moq: 100,
-        price: 6500,
-        rating: 4.9,
-        verified: true,
-        responseRate: 98,
-        years: 12,
-        description:
-            "Large-scale clothing manufacturer specializing in T-shirts and cut-and-sew production."
-    },
-
-    {
-        id: "istanbul-garment",
-        name: "Istanbul Garment Co.",
-        location: "Istanbul, Turkey",
-        category: "Jackets",
-        moq: 300,
-        price: 18000,
-        rating: 4.5,
-        verified: true,
-        responseRate: 94,
-        years: 10,
-        description:
-            "Garment manufacturer specializing in jackets and premium outerwear."
-    },
-
-    {
-        id: "streetwear-production",
-        name: "Streetwear Production Hub",
-        location: "Lagos, Nigeria",
-        category: "Hoodies",
-        moq: 50,
-        price: 11000,
-        rating: 4.4,
-        verified: false,
-        responseRate: 84,
-        years: 4,
-        description:
-            "Streetwear-focused manufacturer producing hoodies and custom apparel."
-    }
-
-];
-
-
-/* =========================
-   IF NOT A SAVED PROFILE,
-   CHECK DEMO MANUFACTURERS
-========================= */
-
-if (!currentProfile && manufacturerId) {
-
-    currentProfile =
-        demoManufacturers.find(
-            function(manufacturer) {
-
-                return (
-                    manufacturer.id ===
-                    manufacturerId
-                );
-
-            }
-        );
-
-}
-
-
-/* =========================
-   PROFILE CHECK
-========================= */
 
 if (!currentProfile) {
 
-    window.location.href =
-        "marketplace.html";
+    window.location.href = manufacturerId
+        ? "marketplace.html"
+        : "manufacturer-profile.html";
+
+    return;
 
 }
-
 
 /* =========================
    PROFILE ELEMENTS
@@ -487,20 +322,16 @@ if (specialtyList) {
     specialtyList.innerHTML = "";
 
 
-    const specialty =
-        document.createElement(
-            "span"
-        );
+    (currentProfile.categories && currentProfile.categories.length
+        ? currentProfile.categories
+        : ["Clothing Manufacturing"]
+    ).forEach(function(category) {
 
+        const specialty = document.createElement("span");
+        specialty.textContent = category;
+        specialtyList.appendChild(specialty);
 
-    specialty.textContent =
-        currentProfile.category ||
-        "Clothing Manufacturing";
-
-
-    specialtyList.appendChild(
-        specialty
-    );
+    });
 
 }
 
@@ -520,40 +351,20 @@ const productCount =
     );
 
 
-/* GET SAVED PRODUCTS */
-
-const allProducts =
-    JSON.parse(
-        localStorage.getItem(
-            "manufaProducts"
-        )
-    ) || [];
-
-
-/*
-    Only saved MANUFA profiles
-    have userId.
-
-    Demo manufacturers do not
-    have userId yet.
-*/
+/* GET PRODUCTS FROM THE SERVER */
 
 let manufacturerProducts = [];
 
+try {
 
-if (currentProfile.userId) {
+    const productData =
+        await api("/products?manufacturerId=" + currentProfile.id);
 
-    manufacturerProducts =
-        allProducts.filter(
-            function(product) {
+    manufacturerProducts = productData.products;
 
-                return (
-                    product.manufacturerId ===
-                    currentProfile.userId
-                );
+} catch (error) {
 
-            }
-        );
+    manufacturerProducts = [];
 
 }
 
@@ -636,8 +447,8 @@ if (productGrid) {
                 <div class="product-image">
 
                     <img
-                        src="${product.image}"
-                        alt="${product.name}"
+                        src="${escapeHtml(product.image)}"
+                        alt="${escapeHtml(product.name)}"
                     >
 
                 </div>
@@ -646,17 +457,17 @@ if (productGrid) {
                 <div class="product-content">
 
                     <span class="product-category">
-                        ${product.category}
+                        ${escapeHtml(product.category)}
                     </span>
 
 
                     <h3>
-                        ${product.name}
+                        ${escapeHtml(product.name)}
                     </h3>
 
 
                     <p>
-                        ${product.description}
+                        ${escapeHtml(product.description)}
                     </p>
 
 
@@ -738,13 +549,58 @@ if (contactButton) {
             function() {
 
                 window.location.href =
-                    `contact.html?manufacturerId=${
-                        currentProfile.userId ||
-                        currentProfile.id
-                    }`;
+                    `messages.html?with=${currentProfile.id}`;
 
             }
         );
+
+
+        /* SAVE BUTTON (brands only) */
+
+        const saveButton = document.createElement("button");
+        saveButton.type = "button";
+        saveButton.className = "save-profile-button";
+        saveButton.textContent = "♡ Save";
+        contactButton.insertAdjacentElement("afterend", saveButton);
+
+        let isSaved = false;
+
+        function showSaved() {
+            saveButton.textContent = isSaved ? "♥ Saved" : "♡ Save";
+            saveButton.classList.toggle("is-saved", isSaved);
+        }
+
+        api("/saved/ids")
+            .then(function(data) {
+                isSaved = data.ids.includes(currentProfile.id);
+                showSaved();
+            })
+            .catch(function() {});
+
+        saveButton.addEventListener("click", async function() {
+
+            saveButton.disabled = true;
+
+            try {
+
+                await api("/saved/" + currentProfile.id, {
+                    method: isSaved ? "DELETE" : "PUT"
+                });
+
+                isSaved = !isSaved;
+                showSaved();
+
+            } catch (error) {
+
+                alert(error.message);
+
+            } finally {
+
+                saveButton.disabled = false;
+
+            }
+
+        });
 
 
     } else {
@@ -761,3 +617,5 @@ if (contactButton) {
     }
 
 }
+
+})();

@@ -7,6 +7,7 @@
     <title>MANUFA - Nigerian Manufacturers</title>
 
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/site.css">
 </head>
 
 <body>
@@ -53,24 +54,21 @@
                 your products to life.
             </p>
 
-            <div class="search-box">
-
-                <input 
+            <form class="search-box" id="hero-search">
+                <input
                     type="text"
+                    id="hero-query"
                     placeholder="What do you want to manufacture?"
                 >
-
-                <select>
-                    <option>All Categories</option>
-                    <option>T-Shirts</option>
-                    <option>Hoodies</option>
-                    <option>Tracksuits</option>
-                    <option>Sportswear</option>
+                <select id="hero-category">
+                    <option value="">All Categories</option>
+                    <option value="t-shirts">T-Shirts</option>
+                    <option value="hoodies">Hoodies</option>
+                    <option value="tracksuits">Tracksuits</option>
+                    <option value="jackets">Jackets</option>
                 </select>
-
-                <button>Search</button>
-
-            </div>
+                <button type="submit">Search</button>
+            </form>
 
         </div>
 
@@ -86,54 +84,28 @@
                 <h2>Popular Categories</h2>
             </div>
 
-            <a href="#">View all →</a>
+            <a href="marketplace.html">View all →</a>
         </div>
 
 
         <div class="category-grid">
-
-            <div class="category-card">
+            <a class="category-card" href="marketplace.html?category=t-shirts">
                 <div class="category-image">T</div>
                 <h3>T-Shirts</h3>
-            </div>
-
-            <div class="category-card">
+            </a>
+            <a class="category-card" href="marketplace.html?category=hoodies">
                 <div class="category-image">H</div>
                 <h3>Hoodies</h3>
-            </div>
-
-            <div class="category-card">
+            </a>
+            <a class="category-card" href="marketplace.html?category=tracksuits">
                 <div class="category-image">T</div>
                 <h3>Tracksuits</h3>
-            </div>
-
-            <div class="category-card">
-                <div class="category-image">S</div>
-                <h3>Sportswear</h3>
-            </div>
-
-            <div class="category-card">
-                <div class="category-image">C</div>
-                <h3>Cut & Sew</h3>
-            </div>
-
-            <div class="category-card">
-                <div class="category-image">S</div>
-                <h3>Sublimation</h3>
-            </div>
-
-            <div class="category-card">
-                <div class="category-image">E</div>
-                <h3>Embroidery</h3>
-            </div>
-
-            <div class="category-card">
-                <div class="category-image">P</div>
-                <h3>Packaging</h3>
-            </div>
-
+            </a>
+            <a class="category-card" href="marketplace.html?category=jackets">
+                <div class="category-image">J</div>
+                <h3>Jackets</h3>
+            </a>
         </div>
-
     </section>
 
 
@@ -152,90 +124,9 @@
         </div>
 
 
-        <div class="manufacturer-grid">
-
-            <div class="manufacturer-card">
-
-                <div class="factory-image">
-                    Factory Image
-                </div>
-
-                <div class="manufacturer-info">
-
-                    <div class="verified">
-                        ✓ Verified
-                    </div>
-
-                    <h3>Lagos Garment Factory</h3>
-
-                    <p>Lagos, Nigeria</p>
-
-                    <p>★ 4.8 · 24 reviews</p>
-
-                    <p>MOQ: 20 pieces</p>
-
-                    <button>View Profile</button>
-
-                </div>
-
-            </div>
-
-
-            <div class="manufacturer-card">
-
-                <div class="factory-image">
-                    Factory Image
-                </div>
-
-                <div class="manufacturer-info">
-
-                    <div class="verified">
-                        ✓ Verified
-                    </div>
-
-                    <h3>Premium Apparel NG</h3>
-
-                    <p>Lagos, Nigeria</p>
-
-                    <p>★ 4.6 · 16 reviews</p>
-
-                    <p>MOQ: 30 pieces</p>
-
-                    <button>View Profile</button>
-
-                </div>
-
-            </div>
-
-
-            <div class="manufacturer-card">
-
-                <div class="factory-image">
-                    Factory Image
-                </div>
-
-                <div class="manufacturer-info">
-
-                    <div class="verified">
-                        ✓ Verified
-                    </div>
-
-                    <h3>Ogun Textile Works</h3>
-
-                    <p>Ogun, Nigeria</p>
-
-                    <p>★ 4.5 · 12 reviews</p>
-
-                    <p>MOQ: 50 pieces</p>
-
-                    <button>View Profile</button>
-
-                </div>
-
-            </div>
-
+        <div class="manufacturer-grid" id="featured-manufacturers">
+            <!-- Real manufacturers load here -->
         </div>
-
     </section>
 
 
@@ -259,6 +150,7 @@
            <a href="marketplace.html" class="cta-button">
                Find a Manufacturer
            </a>
+           <a href="signup.html" class="cta-secondary">I am a manufacturer</a>
 
         </div>
 
@@ -283,6 +175,8 @@
     </footer>
 
 
+    <script src="js/site.js"></script>
+    <script src="js/api.js"></script>
     <script src="js/main.js"></script>
 
 </body>

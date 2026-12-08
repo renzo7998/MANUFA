@@ -5,200 +5,90 @@ const currentUser =
 
 if (!currentUser) {
     window.location.href = "login.html";
+} else if (currentUser.accountType !== "manufacturer") {
+    window.location.href = "brand-dashboard.html";
 }
+
+
+/* =========================
+   BUSINESS NAME
+========================= */
+
 const currentManufacturerName =
-    document.querySelector(
-        "#current-manufacturer-name"
-    );
+    document.querySelector("#current-manufacturer-name");
 
 if (currentManufacturerName) {
-    currentManufacturerName.textContent =
-        currentUser.name;
-}
 
-// GET REQUESTS FROM LOCAL STORAGE
+    currentManufacturerName.textContent = currentUser.name;
 
-const requests =
-    JSON.parse(
-        localStorage.getItem("manufaRequests")
-    ) || [];
-const products =
-    JSON.parse(
-        localStorage.getItem("manufaProducts")
-    ) || [];
-const productCount =
-    document.querySelector("#product-count");
+    api("/manufacturers/me")
+        .then(function (data) {
 
-const manufacturerProducts =
-    products.filter(function(product) {
+            if (data.profile && data.profile.name) {
+                currentManufacturerName.textContent = data.profile.name;
+            }
 
-        return (
-            product.manufacturerId ===
-            currentUser.id
-        );
-
-    });
-
-if (productCount) {
-
-    productCount.textContent =
-        manufacturerProducts.length;
-
-}
-
-// MANUFACTURER
-
-const currentManufacturer =
-    currentUser.name;
-
-
-// SELECT ELEMENTS
-
-const requestList =
-    document.querySelector("#request-list");
-
-const newRequestCount =
-    document.querySelector("#new-request-count");
-
-const activeRequestCount =
-    document.querySelector("#active-request-count");
-
-
-
-// FIND REQUESTS FOR THIS MANUFACTURER
-
-const manufacturerRequests =
-    requests.filter(function(request) {
-
-        return request.manufacturer ===
-            currentManufacturer;
-
-    });
-
-
-
-// COUNT NEW REQUESTS
-
-const newRequests =
-    manufacturerRequests.filter(function(request) {
-
-        return request.status === "Pending";
-
-    });
-
-
-
-// COUNT ACTIVE REQUESTS
-
-const activeRequests =
-    manufacturerRequests.filter(function(request) {
-
-        return (
-            request.status === "Pending" ||
-            request.status === "In Review"
-        );
-
-    });
-
-
-
-// UPDATE DASHBOARD NUMBERS
-
-newRequestCount.textContent =
-    newRequests.length;
-
-activeRequestCount.textContent =
-    activeRequests.length;
-
-
-
-// CLEAR REQUEST LIST
-
-requestList.innerHTML = "";
-
-
-
-// NO REQUESTS
-
-if (manufacturerRequests.length === 0) {
-
-    requestList.innerHTML = `
-
-        <div class="request-card">
-
-            <div class="request-info">
-
-                <h3>
-                    No manufacturing requests yet
-                </h3>
-
-                <p>
-                    Requests from brands will appear here.
-                </p>
-
-            </div>
-
-        </div>
-
-    `;
+        })
+        .catch(function () {
+            /* keep the account name */
+        });
 
 }
 
 
+/* =========================
+   NUMBERS (from the database)
+========================= */
 
-// DISPLAY REQUESTS
+const newRequestCount = document.querySelector("#new-request-count");
+const activeRequestCount = document.querySelector("#active-request-count");
+const productCount = document.querySelector("#product-count");
 
-manufacturerRequests.forEach(function(request) {
+api("/dashboard")
+    .then(function (stats) {
 
-    const requestCard =
-        document.createElement("div");
+        if (newRequestCount) {
+            newRequestCount.textContent = stats.unread;
+        }
 
-    requestCard.classList.add(
-        "request-card"
-    );
+        if (activeRequestCount) {
+            activeRequestCount.textContent = stats.conversations;
+        }
 
+        if (productCount) {
+            productCount.textContent = stats.products;
+        }
 
-    requestCard.innerHTML = `
-
-        <div class="request-info">
-
-            <h3>
-                ${request.brand}
-            </h3>
-
-            <p>
-                ${request.product}
-            </p>
-
-            <span>
-                ${request.quantity} pieces
-            </span>
-
-        </div>
+    })
+    .catch(function () {
+        /* leave the zeros */
+    });
 
 
-      <div>
+/* =========================
+   RECENT CONVERSATIONS
+========================= */
 
-    <div class="request-status">
+const requestList = document.querySelector("#request-list");
 
-        ${request.status}
+if (requestList) {
 
-    </div>
+    api("/conversations")
+        .then(function (data) {
 
-      <a
-        href="request-details.html?id=${request.id}"
-        class="view-request"
-      >
-        View Request →
-     </a>
+            renderConversationCards(
+                requestList,
+                data.conversations,
+                function (conversation) {
+                    return "manufacturer-messages.html?open=" + conversation.id;
+                },
+                "No conversations yet",
+                "When a brand messages you, it will appear here."
+            );
 
-     </div>
+        })
+        .catch(function () {
+            requestList.innerHTML = "";
+        });
 
-    `;
-
-
-    requestList.appendChild(
-        requestCard
-    );
-
-});
+}

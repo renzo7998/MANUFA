@@ -1,18 +1,16 @@
+/* =========================
+   CHECK LOGIN
+========================= */
+
 const currentUser =
     JSON.parse(
         localStorage.getItem("manufaCurrentUser")
     );
 
-
-/* =========================
-   CHECK LOGIN
-========================= */
-
 if (!currentUser) {
-
-    window.location.href =
-        "login.html";
-
+    window.location.href = "login.html";
+} else if (currentUser.accountType !== "brand") {
+    window.location.href = "manufacturer-profile.html";
 }
 
 
@@ -20,309 +18,101 @@ if (!currentUser) {
    GET FORM
 ========================= */
 
-const profileForm =
-    document.querySelector(
-        "#brand-profile-form"
-    );
-
-
-const brandNameInput =
-    document.querySelector(
-        "#brand-name"
-    );
-
-
-const brandCategoryInput =
-    document.querySelector(
-        "#brand-category"
-    );
-
-
-const descriptionInput =
-    document.querySelector(
-        "#description"
-    );
-
-
-const countryInput =
-    document.querySelector(
-        "#country"
-    );
-
-
-const cityInput =
-    document.querySelector(
-        "#city"
-    );
-
-
-const websiteInput =
-    document.querySelector(
-        "#website"
-    );
-
-
-const instagramInput =
-    document.querySelector(
-        "#instagram"
-    );
-
-
-/* =========================
-   GET SAVED PROFILE
-========================= */
-
-const savedProfiles =
-    JSON.parse(
-        localStorage.getItem(
-            "manufaBrandProfiles"
-        )
-    ) || [];
-
-
-const savedProfile =
-    savedProfiles.find(function(profile) {
-
-        return (
-            profile.userId === currentUser.id
-        );
-
-    });
+const profileForm = document.querySelector("#brand-profile-form");
+const brandNameInput = document.querySelector("#brand-name");
+const brandCategoryInput = document.querySelector("#brand-category");
+const descriptionInput = document.querySelector("#description");
+const countryInput = document.querySelector("#country");
+const cityInput = document.querySelector("#city");
+const websiteInput = document.querySelector("#website");
+const instagramInput = document.querySelector("#instagram");
 
 
 /* =========================
    LOAD PROFILE
 ========================= */
 
-if (savedProfile) {
+async function loadProfile() {
 
-    brandNameInput.value =
-        savedProfile.brandName || "";
+    try {
 
-    brandCategoryInput.value =
-        savedProfile.category || "";
+        const data = await api("/brands/me");
+        const saved = data.profile;
 
-    descriptionInput.value =
-        savedProfile.description || "";
+        if (!saved) {
+            return;
+        }
 
-    countryInput.value =
-        savedProfile.country || "";
+        brandNameInput.value = saved.brandName || "";
+        brandCategoryInput.value = saved.category || "";
+        descriptionInput.value = saved.description || "";
+        countryInput.value = saved.country || "";
+        cityInput.value = saved.city || "";
+        websiteInput.value = saved.website || "";
+        instagramInput.value = saved.instagram || "";
 
-    cityInput.value =
-        savedProfile.city || "";
+    } catch (error) {
 
-    websiteInput.value =
-        savedProfile.website || "";
+        alert(error.message);
 
-    instagramInput.value =
-        savedProfile.instagram || "";
+    }
 
 }
+
+loadProfile();
 
 
 /* =========================
    SUBMIT PROFILE
 ========================= */
 
-profileForm.addEventListener(
-    "submit",
-    function(event) {
+profileForm.addEventListener("submit", async function (event) {
 
-        event.preventDefault();
+    event.preventDefault();
 
+    const body = {
+        brandName: brandNameInput.value.trim(),
+        category: brandCategoryInput.value,
+        description: descriptionInput.value.trim(),
+        country: countryInput.value,
+        city: cityInput.value.trim(),
+        website: websiteInput.value.trim(),
+        instagram: instagramInput.value.trim()
+    };
 
-        const brandName =
-            brandNameInput.value.trim();
+    if (
+        !body.brandName ||
+        !body.category ||
+        !body.description ||
+        !body.country ||
+        !body.city
+    ) {
+        alert("Please complete all required fields.");
+        return;
+    }
 
+    const button = profileForm.querySelector('button[type="submit"]');
+    if (button) button.disabled = true;
 
-        const category =
-            brandCategoryInput.value;
+    try {
 
+        const data = await api("/brands/me", {
+            method: "PUT",
+            body: body
+        });
 
-        const description =
-            descriptionInput.value.trim();
+        saveUser(data.user);
 
+        flash("Brand profile saved successfully.");
 
-        const country =
-            countryInput.value;
+        window.location.href = "brand-dashboard.html";
 
+    } catch (error) {
 
-        const city =
-            cityInput.value.trim();
+        alert(error.message);
 
-
-        const website =
-            websiteInput.value.trim();
-
-
-        const instagram =
-            instagramInput.value.trim();
-
-
-        /* CHECK REQUIRED FIELDS */
-
-        if (
-            !brandName ||
-            !category ||
-            !description ||
-            !country ||
-            !city
-        ) {
-
-            alert(
-                "Please complete all required fields."
-            );
-
-            return;
-
-        }
-
-
-        /* CREATE PROFILE */
-
-        const brandProfile = {
-
-            id:
-                savedProfile
-                    ? savedProfile.id
-                    : Date.now(),
-
-            userId:
-                currentUser.id,
-
-            accountType:
-                "brand",
-
-            brandName:
-                brandName,
-
-            category:
-                category,
-
-            description:
-                description,
-
-            country:
-                country,
-
-            city:
-                city,
-
-            location:
-                `${city}, ${country}`,
-
-            website:
-                website,
-
-            instagram:
-                instagram,
-
-            profileComplete:
-                true
-
-        };
-
-
-        /* UPDATE EXISTING PROFILE */
-
-        const profileIndex =
-            savedProfiles.findIndex(
-                function(profile) {
-
-                    return (
-                        profile.userId ===
-                        currentUser.id
-                    );
-
-                }
-            );
-
-
-        if (profileIndex !== -1) {
-
-            savedProfiles[profileIndex] =
-                brandProfile;
-
-        } else {
-
-            savedProfiles.push(
-                brandProfile
-            );
-
-        }
-
-
-        /* SAVE PROFILE */
-
-        localStorage.setItem(
-            "manufaBrandProfiles",
-            JSON.stringify(
-                savedProfiles
-            )
-        );
-
-
-        /* UPDATE CURRENT USER */
-
-        currentUser.profileComplete =
-            true;
-
-
-        localStorage.setItem(
-            "manufaCurrentUser",
-            JSON.stringify(
-                currentUser
-            )
-        );
-
-
-        /* UPDATE USER IN USER DATABASE */
-
-        const users =
-            JSON.parse(
-                localStorage.getItem(
-                    "manufaUsers"
-                )
-            ) || [];
-
-
-        const userIndex =
-            users.findIndex(
-                function(user) {
-
-                    return (
-                        user.id ===
-                        currentUser.id
-                    );
-
-                }
-            );
-
-
-        if (userIndex !== -1) {
-
-            users[userIndex].profileComplete =
-                true;
-
-            localStorage.setItem(
-                "manufaUsers",
-                JSON.stringify(
-                    users
-                )
-            );
-
-        }
-
-
-        alert(
-            "Brand profile saved successfully."
-        );
-
-
-        /* GO TO DASHBOARD */
-
-        window.location.href =
-            "brand-dashboard.html";
+        if (button) button.disabled = false;
 
     }
-);
+
+});

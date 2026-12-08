@@ -1,4 +1,19 @@
 function redirectAfterAuth(user) {
+    const requested = new URLSearchParams(window.location.search).get("next");
+    const allowedNext = [
+        "marketplace.html", "brand-dashboard.html", "manufacturer-dashboard.html",
+        "manufacturer-products.html", "messages.html", "manufacturer-messages.html",
+        "saved.html", "brand-profile.html", "manufacturer-profile.html"
+    ];
+    if (requested && allowedNext.includes(requested.split("?")[0])) {
+        const destination = requested.split("?")[0];
+        const isBrandDestination = ["marketplace.html", "brand-dashboard.html", "messages.html", "saved.html", "brand-profile.html"].includes(destination);
+        const isManufacturerDestination = ["manufacturer-dashboard.html", "manufacturer-products.html", "manufacturer-messages.html", "manufacturer-profile.html"].includes(destination);
+        if ((!isBrandDestination || user.accountType === "brand") && (!isManufacturerDestination || user.accountType === "manufacturer")) {
+            window.location.href = requested;
+            return;
+        }
+    }
 
     if (user.profileComplete === true) {
 
@@ -31,137 +46,64 @@ const loginForm =
 
 if (signupForm) {
 
-    signupForm.addEventListener(
-        "submit",
-        function(event) {
+    signupForm.addEventListener("submit", async function(event) {
 
-            event.preventDefault();
+        event.preventDefault();
 
-            const name =
-                document.querySelector("#name").value.trim();
+        const name =
+            document.querySelector("#name").value.trim();
 
-            const email =
-                document.querySelector("#signup-email").value
-                    .trim()
-                    .toLowerCase();
+        const email =
+            document.querySelector("#signup-email").value
+                .trim()
+                .toLowerCase();
 
-            const password =
-                document.querySelector("#signup-password").value;
+        const password =
+            document.querySelector("#signup-password").value;
 
-            const accountType =
-                document.querySelector(
-                    'input[name="account-type"]:checked'
-                )?.value;
+        const accountType =
+            document.querySelector(
+                'input[name="account-type"]:checked'
+            )?.value;
 
-            const terms =
-                document.querySelector("#terms").checked;
+        const terms =
+            document.querySelector("#terms").checked;
 
-
-            /* CHECK FIELDS */
-
-            if (
-                !name ||
-                !email ||
-                !password ||
-                !accountType ||
-                !terms
-            ) {
-                alert(
-                    "Please complete all required fields."
-                );
-
-                return;
-            }
-
-
-            /* PASSWORD LENGTH */
-
-            if (password.length < 6) {
-
-                alert(
-                    "Password must be at least 6 characters."
-                );
-
-                return;
-            }
-
-
-            /* GET EXISTING USERS */
-
-            const users =
-                JSON.parse(
-                    localStorage.getItem("manufaUsers")
-                ) || [];
-
-
-            /* CHECK DUPLICATE EMAIL */
-
-            const existingUser =
-                users.find(function(user) {
-
-                    return user.email === email;
-
-                });
-
-
-            if (existingUser) {
-
-                alert(
-                    "An account with this email already exists."
-                );
-
-                return;
-            }
-
-
-            /* CREATE USER */
-
-            const newUser = {
-
-                id: Date.now(),
-
-                name: name,
-
-                email: email,
-
-                password: password,
-
-                accountType: accountType,
-
-                createdAt:
-                    new Date().toISOString()
-
-            };
-
-
-            /* SAVE USER */
-
-            users.push(newUser);
-
-            localStorage.setItem(
-                "manufaUsers",
-                JSON.stringify(users)
-            );
-
-
-            /* SAVE CURRENT USER */
-
-            localStorage.setItem(
-                "manufaCurrentUser",
-                JSON.stringify(newUser)
-            );
-
-
-            alert(
-                "Account created successfully."
-            );
-
-
-            /* REDIRECT */
-
-            redirectAfterAuth(newUser);
+        if (!name || !email || !password || !accountType || !terms) {
+            alert("Please complete all required fields.");
+            return;
         }
-    );
+
+        if (password.length < 6) {
+            alert("Password must be at least 6 characters.");
+            return;
+        }
+
+        const button = signupForm.querySelector('button[type="submit"]');
+        if (button) button.disabled = true;
+
+        try {
+
+            const data = await api("/auth/signup", {
+                method: "POST",
+                body: { name, email, password, accountType }
+            });
+
+            saveSession(data.token, data.user);
+
+            flash("Account created successfully.");
+
+            redirectAfterAuth(data.user);
+
+        } catch (error) {
+
+            alert(error.message);
+
+            if (button) button.disabled = false;
+
+        }
+
+    });
 
 }
 
@@ -172,81 +114,50 @@ if (signupForm) {
 
 if (loginForm) {
 
-    loginForm.addEventListener(
-        "submit",
-        function(event) {
+    loginForm.addEventListener("submit", async function(event) {
 
-            event.preventDefault();
+        event.preventDefault();
 
+        const email =
+            document.querySelector("#email").value
+                .trim()
+                .toLowerCase();
 
-            const email =
-                document.querySelector("#email").value
-                    .trim()
-                    .toLowerCase();
+        const password =
+            document.querySelector("#password").value;
 
-            const password =
-                document.querySelector("#password").value;
+        if (!email || !password) {
+            alert("Please enter your email and password.");
+            return;
+        }
 
+        const button = loginForm.querySelector('button[type="submit"]');
+        if (button) button.disabled = true;
 
-            if (!email || !password) {
+        try {
 
-                alert(
-                    "Please enter your email and password."
-                );
+            const data = await api("/auth/login", {
+                method: "POST",
+                body: { email, password }
+            });
 
-                return;
-            }
+            saveSession(data.token, data.user);
 
+            redirectAfterAuth(data.user);
 
-            /* GET USERS */
+        } catch (error) {
 
-            const users =
-                JSON.parse(
-                    localStorage.getItem("manufaUsers")
-                ) || [];
+            alert(error.message);
 
-
-            /* FIND USER */
-
-            const user =
-                users.find(function(item) {
-
-                    return (
-                        item.email === email &&
-                        item.password === password
-                    );
-
-                });
-
-
-            /* USER NOT FOUND */
-
-            if (!user) {
-
-                alert(
-                    "Incorrect email or password."
-                );
-
-                return;
-            }
-
-
-            /* SAVE CURRENT USER */
-
-            localStorage.setItem(
-                "manufaCurrentUser",
-                JSON.stringify(user)
-            );
-
-
-            /* REDIRECT */
-
-            redirectAfterAuth(user);
+            if (button) button.disabled = false;
 
         }
-    );
+
+    });
 
 }
+
+
 /* =========================
    SHOW / HIDE PASSWORD
 ========================= */
