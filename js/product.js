@@ -13,47 +13,37 @@ const productId =
     );
 
 
-/* =========================
-   GET PRODUCTS
-========================= */
-
-const products =
-    JSON.parse(
-        localStorage.getItem("manufaProducts")
-    ) || [];
-
+(async function () {
 
 /* =========================
-   FIND PRODUCT
+   LOAD PRODUCT FROM SERVER
 ========================= */
 
-const product =
-    products.find(
-        function(item) {
+let product = null;
 
-            return (
-                item.id === productId
-            );
+try {
 
-        }
-    );
+    const data = await api("/products/" + productId);
 
+    product = data.product;
 
-/* =========================
-   CHECK PRODUCT
-========================= */
+    product.manufacturerName = product.manufacturer.name;
 
-if (!product) {
+} catch (error) {
 
-    alert(
-        "Product could not be found."
-    );
-
-    window.location.href =
-        "marketplace.html";
+    product = null;
 
 }
 
+if (!product) {
+
+    flash("Product could not be found.", "error");
+
+    window.location.href = "marketplace.html";
+
+    return;
+
+}
 
 /* =========================
    PRODUCT ELEMENTS
@@ -253,8 +243,8 @@ if (thumbnailsContainer) {
 
             thumbnail.innerHTML = `
                 <img
-                    src="${image}"
-                    alt="${product.name} image ${index + 1}"
+                    src="${escapeHtml(image)}"
+                    alt="${escapeHtml(product.name)} image ${index + 1}"
                 >
             `;
 
@@ -383,25 +373,39 @@ if (product) {
        FIND MANUFACTURER
     ========================= */
 
-    const manufacturerProfiles =
-        JSON.parse(
-            localStorage.getItem(
-                "manufaManufacturerProfiles"
-            )
-        ) || [];
+    const manufacturer = {
+        location: product.manufacturer.location,
+        id: product.manufacturer.id
+    };
 
+    /* =========================
+       MESSAGE BUTTON
+    ========================= */
 
-    const manufacturer =
-        manufacturerProfiles.find(
-            function(profile) {
+    const messageButton = document.querySelector("#message-button");
 
-                return (
-                    profile.userId ===
-                    product.manufacturerId
-                );
+    if (messageButton) {
 
-            }
-        );
+        const viewer = JSON.parse(localStorage.getItem("manufaCurrentUser"));
+
+        if (!viewer || !getToken()) {
+
+            messageButton.textContent = "Log in to message this manufacturer";
+            messageButton.href = "login.html";
+
+        } else if (viewer.accountType === "brand") {
+
+            messageButton.href =
+                "messages.html?with=" + product.manufacturer.id +
+                "&product=" + encodeURIComponent(product.name);
+
+        } else {
+
+            // Manufacturers viewing a product page don't message anyone
+            messageButton.style.display = "none";
+
+        }
+    }
 
 
     if (manufacturer) {
@@ -411,7 +415,7 @@ if (product) {
 
 
         manufacturerLink.href =
-            `manufacturer.html?id=${manufacturer.userId}`;
+            `manufacturer.html?id=${manufacturer.id}`;
 
     } else {
 
@@ -431,3 +435,5 @@ if (product) {
     showImage(0);
 
 }
+
+})();

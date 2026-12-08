@@ -17,51 +17,11 @@
         href="css/manufacturer-products.css"
     >
 
+    <link rel="stylesheet" href="css/site.css">
 </head>
 
 
 <body>
-
-
-    <!-- NAVBAR -->
-
-    <header class="navbar">
-
-        <div class="logo">
-            MANUFA<span>.</span>
-        </div>
-
-
-        <nav class="main-nav">
-
-            <a href="manufacturer-dashboard.html">
-                Dashboard
-            </a>
-
-            <a href="marketplace.html">
-                Marketplace
-            </a>
-
-            <a href="manufacturer-messages.html">
-                Messages
-            </a>
-
-            <a href="manufacturer.html">
-                My Profile
-            </a>
-
-        </nav>
-
-
-        <a
-            href="manufacturer-profile.html"
-            class="profile-link"
-        >
-            Profile
-        </a>
-
-    </header>
-
 
 
     <!-- PAGE -->
@@ -82,8 +42,7 @@
             </h1>
 
             <p>
-                Add the products and manufacturing
-                services your business offers to brands.
+                Manage your catalog and showcase the products your business makes.
             </p>
 
         </section>
@@ -92,7 +51,7 @@
 
         <!-- ADD PRODUCT CARD -->
 
-        <section class="product-card">
+        <section class="product-card" id="add-product-panel" hidden>
 
             <form id="product-form">
 
@@ -212,33 +171,35 @@
 
 
                     <!-- PRODUCT IMAGES -->
+                    <div class="form-group">
 
-                   <div class="form-group">
+                        <label for="product-image">
+                            Product Images
+                        </label>
 
-    <label for="product-image">
-        Product Images
-    </label>
+                        <input
+                            type="file"
+                            id="product-image"
+                            name="product-image"
+                            accept="image/*"
+                            multiple
+                        >
 
-    <input
-        type="file"
-        id="product-image"
-        name="product-image"
-        accept="image/*"
-        multiple
-        required
-    >
+                        <span class="input-note">
+                            Add up to 6 images. Each time you choose more,
+                            they are added to the ones you already picked.
+                            The first image is the main product image.
+                        </span>
 
-    <span class="input-note">
-        You can select up to 6 images. The first image will be the main product image.
-    </span>
+                        <div id="image-previews" class="image-previews"></div>
 
-</div>
+                        <span id="image-count-note" class="input-note">
+                            0 of 6 images selected
+                        </span>
 
                     </div>
 
                 </div>
-
-
 
                 <!-- PRODUCTION DETAILS -->
 
@@ -360,14 +321,8 @@
                 <!-- SAVE -->
 
                 <div class="form-actions">
-
-                    <button
-                        type="submit"
-                        class="save-button"
-                    >
-                        Add Product
-                    </button>
-
+                    <button type="button" class="cancel-product-button" id="cancel-add-product">Back to catalog</button>
+                    <button type="submit" class="save-button">Add Product</button>
                 </div>
 
 
@@ -379,7 +334,7 @@
 
         <!-- MY PRODUCTS -->
 
-        <section class="products-list-section">
+        <section class="products-list-section" id="catalog">
 
             <div class="section-heading">
 
@@ -401,9 +356,10 @@
                 </div>
 
 
-                <span id="product-count">
-                    0 products
-                </span>
+                <div class="catalog-toolbar">
+                    <span id="product-count">0 products</span>
+                    <button type="button" class="save-button" id="open-add-product">+ Add Product</button>
+                </div>
 
             </div>
 
@@ -436,6 +392,8 @@
 
 
 
+    <script src="js/site.js"></script>
+    <script src="js/api.js"></script>
     <script src="js/manufacturer-products.js"></script>
 
 </body>

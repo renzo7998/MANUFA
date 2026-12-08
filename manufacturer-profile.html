@@ -17,6 +17,7 @@
         href="css/manufacturer-profile.css"
     >
 
+    <link rel="stylesheet" href="css/site.css">
 </head>
 
 
@@ -193,6 +194,98 @@
 
 
 
+                <!-- MANUFACTURING SERVICES -->
+
+                <div class="form-section">
+
+                    <div class="section-heading">
+
+                        <h2>
+                            Manufacturing Services
+                        </h2>
+
+                        <p>
+                            Tell brands what you make and your
+                            minimum order requirements.
+                        </p>
+
+                    </div>
+
+
+                    <div class="form-group">
+
+                        <label>
+                            What do you manufacture?
+                        </label>
+
+                        <div class="category-options">
+
+                            <label class="checkbox-option">
+                                <input type="checkbox" name="category" value="T-Shirts">
+                                T-Shirts
+                            </label>
+
+                            <label class="checkbox-option">
+                                <input type="checkbox" name="category" value="Hoodies">
+                                Hoodies
+                            </label>
+
+                            <label class="checkbox-option">
+                                <input type="checkbox" name="category" value="Tracksuits">
+                                Tracksuits
+                            </label>
+
+                            <label class="checkbox-option">
+                                <input type="checkbox" name="category" value="Jackets">
+                                Jackets
+                            </label>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+
+                            <label for="moq">
+                                Minimum Order Quantity (pieces)
+                            </label>
+
+                            <input
+                                type="number"
+                                id="moq"
+                                placeholder="e.g. 50"
+                                min="1"
+                                required
+                            >
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="price">
+                                Starting Price per Piece (₦)
+                            </label>
+
+                            <input
+                                type="number"
+                                id="price"
+                                placeholder="e.g. 8500"
+                                min="0"
+                                required
+                            >
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
                 <!-- LOCATION -->
 
                 <div class="form-section">
@@ -334,6 +427,8 @@
 
 
 
+    <script src="js/site.js"></script>
+    <script src="js/api.js"></script>
     <script src="js/manufacturer-profile.js"></script>
 
 </body>

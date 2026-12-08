@@ -73,63 +73,108 @@ if (headerActions) {
 
 }
 // ===============================
-// MANUFACTURER DATA
+// MANUFACTURER DATA (from the server)
 // ===============================
 
-const savedProfiles =
-    JSON.parse(
-        localStorage.getItem("manufaManufacturerProfiles")
-    ) || [];
+let manufacturers = [];
+
+// Brands can save manufacturers; this remembers which ones
+const marketViewer = JSON.parse(localStorage.getItem("manufaCurrentUser"));
+const viewerIsBrand = !!marketViewer && marketViewer.accountType === "brand" && !!getToken();
+const savedIds = new Set();
+
+function saveButtonHtml(manufacturer) {
+
+    if (!viewerIsBrand) {
+        return "";
+    }
+
+    const saved = savedIds.has(manufacturer.id);
+
+    return `
+        <button
+            type="button"
+            class="save-manufacturer${saved ? " is-saved" : ""}"
+            data-id="${manufacturer.id}"
+        >${saved ? "♥ Saved" : "♡ Save"}</button>
+    `;
+}
+
+// Arriving from the home page: ?search=...&category=hoodies
+function applyUrlFilters() {
+
+    const params = new URLSearchParams(window.location.search);
+
+    const search = params.get("search");
+    const category = (params.get("category") || "").toLowerCase();
+
+    if (search) {
+        searchInput.value = search;
+    }
+
+    if (category) {
+        categoryFilters.forEach(function (filter) {
+            if (filter.value === category) {
+                filter.checked = true;
+            }
+        });
+    }
+}
+
+async function loadManufacturers() {
+
+    try {
+
+        const data = await api("/manufacturers");
+
+        manufacturers =
+            data.manufacturers.map(function(profile) {
+
+                return {
+                    id: profile.id,
+                    userId: profile.userId,
+                    name: profile.name,
+                    location: profile.location,
+                    categories: profile.categories.length
+                        ? profile.categories
+                        : ["General Manufacturing"],
+                    moq: profile.moq || 0,
+                    price: profile.price || 0,
+                    rating: profile.rating || 0,
+                    verified: profile.verified || false,
+                    responseRate: profile.responseRate || 0,
+                    years: profile.years || 0,
+                    profileImage: profile.profileImage || ""
+                };
+
+            });
+
+        if (viewerIsBrand) {
+
+            try {
+                const savedData = await api("/saved/ids");
+                savedData.ids.forEach(function (id) { savedIds.add(id); });
+            } catch (error) { /* saving is optional */ }
+
+        }
+
+        applyUrlFilters();
+
+        filterManufacturers();
+
+    } catch (error) {
+
+        manufacturerList.innerHTML = `
+            <div class="no-results">
+                Could not load manufacturers. Please refresh the page.
+            </div>
+        `;
+
+    }
+
+}
 
 
-const manufacturers =
-    savedProfiles.map(function(profile) {
-
-        return {
-
-            id:
-                profile.id,
-
-            userId:
-                profile.userId,
-
-            name:
-                profile.name,
-
-            location:
-                profile.location ||
-                `${profile.city}, ${profile.country}`,
-
-            category:
-                "all",
-
-            categories:
-                ["General Manufacturing"],
-
-            moq:
-                profile.moq || 0,
-
-            price:
-                profile.price || 0,
-
-            rating:
-                profile.rating || 0,
-
-            verified:
-                profile.verified || false,
-
-            responseRate:
-                profile.responseRate || 0,
-
-            years:
-                profile.years || 0,
-
-            profileImage:
-                profile.profileImage || ""
-
-        };
-
-    });
 // ===============================
 // SELECT HTML ELEMENTS
 // ===============================
@@ -204,8 +249,8 @@ function displayManufacturers(list) {
     ${
         manufacturer.profileImage
         ? `<img
-            src="${manufacturer.profileImage}"
-            alt="${manufacturer.name}"
+            src="${escapeHtml(manufacturer.profileImage)}"
+            alt="${escapeHtml(manufacturer.name)}"
         >`
         : "Manufacturer Image"
     }
@@ -215,7 +260,7 @@ function displayManufacturers(list) {
 
                 <div class="manufacturer-name">
 
-                    <h3>${manufacturer.name}</h3>
+                    <h3>${escapeHtml(manufacturer.name)}</h3>
 
                     ${
                         manufacturer.verified
@@ -227,7 +272,7 @@ function displayManufacturers(list) {
 
 
                 <p class="manufacturer-location">
-                    📍 ${manufacturer.location}
+                    📍 ${escapeHtml(manufacturer.location)}
                 </p>
 
 
@@ -266,7 +311,7 @@ function displayManufacturers(list) {
                     </span>
 
                     <span>
-                        ${manufacturer.categories.join(" • ")}
+                        ${escapeHtml(manufacturer.categories.join(" • "))}
                     </span>
 
                 </div>
@@ -278,6 +323,8 @@ function displayManufacturers(list) {
                             View Manufacturer
                     </button>
 
+                    ${saveButtonHtml(manufacturer)}
+
                 </div>
         `;
 
@@ -288,11 +335,6 @@ function displayManufacturers(list) {
 }
 
 
-// ===============================
-// INITIAL DISPLAY
-// ===============================
-
-displayManufacturers(manufacturers);
 
 // ===============================
 // SEARCH MANUFACTURERS
@@ -363,9 +405,9 @@ function filterManufacturers() {
               selectedCategories.length === 0 ||
               selectedCategories.some(function(category) {
 
-               return manufacturer.categories.includes(
-               category
-               );
+               return manufacturer.categories.some(function(item) {
+                    return item.toLowerCase() === category;
+                });
 
     });
 
@@ -487,5 +529,55 @@ manufacturerList.addEventListener("click", function(event) {
 
     window.location.href =
         `manufacturer.html?id=${manufacturerId}`;
+
+});
+
+
+// ===============================
+// LOAD ON PAGE OPEN
+// ===============================
+
+loadManufacturers();
+
+
+// ===============================
+// SAVE / UNSAVE A MANUFACTURER
+// ===============================
+
+manufacturerList.addEventListener("click", async function(event) {
+
+    const button = event.target.closest(".save-manufacturer");
+
+    if (!button) {
+        return;
+    }
+
+    const id = Number(button.dataset.id);
+    const wasSaved = savedIds.has(id);
+
+    button.disabled = true;
+
+    try {
+
+        await api("/saved/" + id, { method: wasSaved ? "DELETE" : "PUT" });
+
+        if (wasSaved) {
+            savedIds.delete(id);
+        } else {
+            savedIds.add(id);
+        }
+
+        button.classList.toggle("is-saved", !wasSaved);
+        button.textContent = wasSaved ? "♡ Save" : "♥ Saved";
+
+    } catch (error) {
+
+        alert(error.message);
+
+    } finally {
+
+        button.disabled = false;
+
+    }
 
 });
