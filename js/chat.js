@@ -281,7 +281,9 @@ function initChat() {
 
     if (typeof io === "function") {
 
-        const socket = io({ auth: { token: getToken() } });
+       const socket = io("https://manufa-backend.onrender.com", {
+            auth: { token: getToken() }
+        });
 
         socket.on("message", function (message) {
 

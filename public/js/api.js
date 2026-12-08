@@ -1,10 +1,12 @@
 // ===============================
 // API HELPER
-// All pages talk to the backend through this file.
+// All pages talk to the live backend through this file.
 // ===============================
 
+const API_BASE_URL = "https://manufa-backend.onrender.com";
+
 const TOKEN_KEY = "manfaToken";
-const USER_KEY = "manufaCurrentUser"; // kept so existing pages keep working
+const USER_KEY = "manufaCurrentUser";
 
 function getToken() {
     return localStorage.getItem(TOKEN_KEY);
@@ -27,24 +29,28 @@ function clearSession() {
 async function api(path, options = {}) {
     const headers = { "Content-Type": "application/json" };
     const token = getToken();
-    if (token) headers.Authorization = "Bearer " + token;
 
-    const response = await fetch("/api" + path, {
+    if (token) {
+        headers.Authorization = "Bearer " + token;
+    }
+
+    const response = await fetch(API_BASE_URL + "/api" + path, {
         method: options.method || "GET",
         headers: headers,
         body: options.body ? JSON.stringify(options.body) : undefined,
     });
 
     let data = {};
+
     try {
         data = await response.json();
     } catch (e) {
-        /* empty or non-JSON response */
+        // Empty or non-JSON response
     }
 
     if (response.status === 401 && token) {
-        // Session expired or invalid: send the user back to login
         clearSession();
+
         if (!location.pathname.endsWith("login.html")) {
             location.href = "login.html";
         }
@@ -62,8 +68,6 @@ function logout() {
     window.location.href = "login.html";
 }
 
-
-// Use this whenever text typed by a user is placed inside an HTML template string.
 function escapeHtml(value) {
     return String(value == null ? "" : value)
         .replace(/&/g, "&amp;")
