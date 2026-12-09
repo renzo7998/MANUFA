@@ -35,7 +35,7 @@ router.post("/email/verification", requireAuth, async (req, res) => {
 });
 router.post("/email/verify", async (req, res) => {
   const token = clean(req.body.token,200);
-  const row = await db.prepare("SELECT * FROM email_tokens WHERE token_hash=? AND purpose='verify' AND used_at IS NULL AND expires_at > NOW()").get(hash(token));
+  const row = await db.prepare("SELECT * FROM email_tokens WHERAND expires_at::timestamptz > NOW()E token_hash=? AND purpose='verify' AND used_at IS NULL ").get(hash(token));
   if (!row) return res.status(400).json({error:"This verification link is invalid or expired."});
   await db.prepare("UPDATE users SET email_verified=1 WHERE id=?").run(row.user_id);
   await db.prepare("UPDATE email_tokens SET used_at=NOW() WHERE id=?").run(row.id);
@@ -55,7 +55,7 @@ router.post("/password/forgot", async (req, res) => {
 router.post("/password/reset", async (req, res) => {
   const token=clean(req.body.token,200), password=String(req.body.password||"");
   if(password.length<8) return res.status(400).json({error:"Use a password with at least 8 characters."});
-  const row=await db.prepare("SELECT * FROM email_tokens WHERE token_hash=? AND purpose='reset' AND used_at IS NULL AND expires_at > NOW()").get(hash(token));
+  const row=await db.prepare("SELECT * FROM email_tokens WHERE token_hash=? AND purpose='reset' AND used_at IS NULL AND expires_at::timestamptz > NOW()").get(hash(token));
   if(!row) return res.status(400).json({error:"This reset token is invalid or expired."});
   const bcrypt=require("bcryptjs");
   await db.prepare("UPDATE users SET password_hash=? WHERE id=?").run(bcrypt.hashSync(password,12),row.user_id);
@@ -150,16 +150,16 @@ const stats = {
   products: await one("SELECT COUNT(*) n FROM products"),
   pendingVerifications: await one("SELECT COUNT(*) n FROM verification_submissions WHERE status='pending'"),
   quotes: await one("SELECT COUNT(*) n FROM quote_requests"),
-  activeUsers: await one("SELECT COUNT(*) n FROM users WHERE last_login_at >= NOW() - INTERVAL '30 days'"),
-  signupsToday: await one("SELECT COUNT(*) n FROM users WHERE created_at::date = CURRENT_DATE"),
-  signupsWeek: await one("SELECT COUNT(*) n FROM users WHERE created_at >= NOW() - INTERVAL '7 days'"),
-  signupsMonth: await one("SELECT COUNT(*) n FROM users WHERE created_at >= NOW() - INTERVAL '30 days'")
+  activeUsers: await one("SELECT COUNT(*) n FROM users WHERE last_login_at::timestamptz >= NOW() - INTERVAL '30 days'"),
+  signupsToday: await one("SELECT COUNT(*) n FROM users WHERE (created_at::timestamptz)::date = CURRENT_DATE"),
+  signupsWeek: await one("SELECT COUNT(*) n FROM users WHERE created_at::timestamptz >= NOW() - INTERVAL '7 days'"),
+  signupsMonth: await one("SELECT COUNT(*) n FROM users WHERE created_at::timestamptz >= NOW() - INTERVAL '30 days'")
 };
- const registrations = await db.prepare(`
-  SELECT created_at::date AS day, COUNT(*) AS total
+const registrations = await db.prepare(`
+  SELECT (created_at::timestamptz)::date AS day, COUNT(*) AS total
   FROM users
-  WHERE created_at >= NOW() - INTERVAL '29 days'
-  GROUP BY created_at::date
+  WHERE created_at::timestamptz >= NOW() - INTERVAL '29 days'
+  GROUP BY (created_at::timestamptz)::date
   ORDER BY day
 `).all();
   const activity=await db.prepare(`SELECT * FROM (
