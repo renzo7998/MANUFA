@@ -32,7 +32,7 @@ router.post("/signup", async (req, res) => {
 
   const hash = bcrypt.hashSync(password, 10);
   const result = await db.prepare(
-      "INSERT INTO users (name, email, password_hash, account_type, last_login_at) VALUES (?, ?, ?, ?, datetime('now'))"
+     "INSERT INTO users (name, email, password_hash, account_type, last_login_at) VALUES (?, ?, ?, ?, NOW())"
     )
     .run(name, email, hash, accountType);
 
@@ -55,7 +55,7 @@ router.post("/login", async (req, res) => {
   }
 
   if (user.is_suspended) return res.status(403).json({ error: "This account is unavailable. Contact MANUFA support." });
-  await db.prepare("UPDATE users SET last_login_at=datetime('now') WHERE id=?").run(user.id);
+  await db.prepare("UPDATE users SET last_login_at=NOW() WHERE id=?").run(user.id);
   res.json({ token: signToken(user), user: await publicUser(user) });
 });
 
