@@ -129,7 +129,7 @@ manufacturers.put("/me", requireAuth, requireRole("manufacturer"), async (req, r
     await db.prepare(
       `UPDATE manufacturer_profiles
        SET name=?, years=?, description=?, categories=?, moq=?, price=?,
-           country=?, city=?, address=?, profile_image=?, updated_at=datetime('now')
+           country=?, city=?, address=?, profile_image=?, updated_at=NOW()
        WHERE user_id=?`
     ).run(name, years, description, JSON.stringify(categories), moq, price,
           country, city, address, imagePath, req.user.id);
@@ -203,7 +203,7 @@ brands.put("/me", requireAuth, requireRole("brand"), async (req, res) => {
 
   if (existing) {
     await db.prepare(
-      "UPDATE brand_profiles SET data=?, updated_at=datetime('now') WHERE user_id=?"
+      "UPDATE brand_profiles SET data=?, updated_at=NOW() WHERE user_id=?"
     ).run(JSON.stringify(data), req.user.id);
   } else {
     await db.prepare("INSERT INTO brand_profiles (user_id, data) VALUES (?, ?)")

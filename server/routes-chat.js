@@ -138,7 +138,7 @@ router.get("/:id/messages", async (req, res) => {
   if (!conversation) return res.status(404).json({ error: "Conversation not found." });
 
   await db.prepare(
-    `UPDATE messages SET read_at = datetime('now')
+    `UPDATE messages SET read_at = NOW()
      WHERE conversation_id = ? AND sender_id != ? AND read_at IS NULL`
   ).run(conversation.id, req.user.id);
 

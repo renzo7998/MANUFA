@@ -25,17 +25,20 @@ router.post("/email/verification", requireAuth, async (req, res) => {
   if (!user) return res.status(404).json({error:"Account not found."});
   if (user.email_verified) return res.json({ok:true, alreadyVerified:true});
   const token = makeToken();
-  await db.prepare("INSERT INTO email_tokens(user_id,token_hash,purpose,expires_at) VALUES(?,?,?,datetime('now','+24 hours'))")
+  await db.prepare(`
+  INSERT INTO email_tokens(user_id, token_hash, purpose, expires_at)
+  VALUES (?, ?, ?, NOW() + INTERVAL '24 hours')
+`)
     .run(user.id,hash(token),"verify");
   console.log(`[MANUFA DEV EMAIL] Verification token for ${user.email}: ${token}`);
   res.json({ok:true,message:"Verification instructions have been generated. In development, check the server terminal for the token.", ...(process.env.NODE_ENV !== "production" ? {devToken:token}: {})});
 });
 router.post("/email/verify", async (req, res) => {
   const token = clean(req.body.token,200);
-  const row = await db.prepare("SELECT * FROM email_tokens WHERE token_hash=? AND purpose='verify' AND used_at IS NULL AND expires_at > datetime('now')").get(hash(token));
+  const row = await db.prepare("SELECT * FROM email_tokens WHERE token_hash=? AND purpose='verify' AND used_at IS NULL AND expires_at > NOW()").get(hash(token));
   if (!row) return res.status(400).json({error:"This verification link is invalid or expired."});
   await db.prepare("UPDATE users SET email_verified=1 WHERE id=?").run(row.user_id);
-  await db.prepare("UPDATE email_tokens SET used_at=datetime('now') WHERE id=?").run(row.id);
+  await db.prepare("UPDATE email_tokens SET used_at=NOW() WHERE id=?").run(row.id);
   res.json({ok:true,message:"Email verified."});
 });
 router.post("/password/forgot", async (req, res) => {
@@ -44,7 +47,7 @@ router.post("/password/forgot", async (req, res) => {
   // Generic response prevents account enumeration.
   if (user) {
     const token=makeToken();
-    await db.prepare("INSERT INTO email_tokens(user_id,token_hash,purpose,expires_at) VALUES(?,?,?,datetime('now','+1 hour'))").run(user.id,hash(token),"reset");
+    await db.prepare("INSERT INTO email_tokens(user_id,token_hash,purpose,expires_at) VALUES(?,?,?,NOW() + INTERVAL '1 hour')").run(user.id,hash(token),"reset");
     console.log(`[MANUFA DEV EMAIL] Password reset token for ${email}: ${token}`);
   }
   res.json({ok:true,message:"If the account exists, password reset instructions will be sent."});
@@ -52,11 +55,11 @@ router.post("/password/forgot", async (req, res) => {
 router.post("/password/reset", async (req, res) => {
   const token=clean(req.body.token,200), password=String(req.body.password||"");
   if(password.length<8) return res.status(400).json({error:"Use a password with at least 8 characters."});
-  const row=await db.prepare("SELECT * FROM email_tokens WHERE token_hash=? AND purpose='reset' AND used_at IS NULL AND expires_at > datetime('now')").get(hash(token));
+  const row=await db.prepare("SELECT * FROM email_tokens WHERE token_hash=? AND purpose='reset' AND used_at IS NULL AND expires_at > NOW()").get(hash(token));
   if(!row) return res.status(400).json({error:"This reset token is invalid or expired."});
   const bcrypt=require("bcryptjs");
   await db.prepare("UPDATE users SET password_hash=? WHERE id=?").run(bcrypt.hashSync(password,12),row.user_id);
-  await db.prepare("UPDATE email_tokens SET used_at=datetime('now') WHERE id=?").run(row.id);
+  await db.prepare("UPDATE email_tokens SET used_at=NOW() WHERE id=?").run(row.id);
   res.json({ok:true,message:"Password updated. Please log in again."});
 });
 
@@ -68,7 +71,7 @@ router.post("/verification", requireAuth, requireRole("manufacturer"), async (re
   const evidence=Array.isArray(req.body.evidence)?req.body.evidence.map(x=>clean(x,500)).filter(Boolean).slice(0,5):[];
   const existing=await db.prepare("SELECT id,status FROM verification_submissions WHERE manufacturer_id=?").get(profile.id);
   if(existing && existing.status==="approved") return res.status(409).json({error:"Your manufacturer profile is already verified."});
-  if(existing) await db.prepare("UPDATE verification_submissions SET business_registration=?,evidence=?,notes=?,status='pending',admin_notes=NULL,created_at=datetime('now'),reviewed_at=NULL WHERE id=?").run(registration,JSON.stringify(evidence),notes,existing.id);
+  if(existing) await db.prepare("UPDATE verification_submissions SET business_registration=?,evidence=?,notes=?,status='pending',admin_notes=NULL,created_at=NOW(),reviewed_at=NULL WHERE id=?").run(registration,JSON.stringify(evidence),notes,existing.id);
   else await db.prepare("INSERT INTO verification_submissions(manufacturer_id,business_registration,evidence,notes) VALUES(?,?,?,?)").run(profile.id,registration,JSON.stringify(evidence),notes);
   res.status(201).json({ok:true,status:"pending"});
 });
@@ -95,7 +98,7 @@ router.patch("/quotes/:id", requireAuth, requireRole("manufacturer"), async (req
   if(!quote || quote.manufacturer_user_id!==req.user.id) return res.status(404).json({error:"Quote request not found."});
   const price=Number(req.body.quotedPrice), status=clean(req.body.status,20);
   if(!["quoted","declined"].includes(status) || (status==="quoted" && (!Number.isInteger(price)||price<0))) return res.status(400).json({error:"Provide a valid quote price or decline the request."});
-  await db.prepare("UPDATE quote_requests SET status=?,quoted_price=?,lead_time=?,response_note=?,updated_at=datetime('now') WHERE id=?")
+  await db.prepare("UPDATE quote_requests SET status=?,quoted_price=?,lead_time=?,response_note=?,updated_at=NOW() WHERE id=?")
     .run(status,status==="quoted"?price:null,clean(req.body.leadTime,100),clean(req.body.responseNote,1500),quote.id);
   await notify(quote.brand_user_id,"quote_update",status==="quoted"?"Your quote is ready":"Quote request declined",status==="quoted"?`The manufacturer quoted ${price}.`:"The manufacturer declined your request.","brand-dashboard.html#quotes");
   res.json({ok:true});
@@ -107,7 +110,7 @@ router.post("/reviews", requireAuth, requireRole("brand"), async (req, res) =>{
   const hasRelationship=await db.prepare("SELECT 1 FROM quote_requests WHERE brand_user_id=? AND manufacturer_id=? AND status IN ('quoted','accepted','closed')").get(req.user.id,manufacturerId);
   if(!hasRelationship) return res.status(403).json({error:"You can review a manufacturer after a quote interaction."});
   if(!Number.isInteger(rating)||rating<1||rating>5||!comment) return res.status(400).json({error:"Choose a rating and enter a comment."});
-  await db.prepare("INSERT INTO reviews(brand_user_id,manufacturer_id,rating,comment) VALUES(?,?,?,?) ON CONFLICT(brand_user_id,manufacturer_id) DO UPDATE SET rating=excluded.rating,comment=excluded.comment,created_at=datetime('now')").run(req.user.id,manufacturerId,rating,comment);
+  await db.prepare("INSERT INTO reviews(brand_user_id,manufacturer_id,rating,comment) VALUES(?,?,?,?) ON CONFLICT(brand_user_id,manufacturer_id) DO UPDATE SET rating=excluded.rating,comment=excluded.comment,created_at=NOW()").run(req.user.id,manufacturerId,rating,comment);
   const avg=Number((await db.prepare("SELECT AVG(rating) avg FROM reviews WHERE manufacturer_id=?").get(manufacturerId)).avg || 0);
   await db.prepare("UPDATE manufacturer_profiles SET rating=? WHERE id=?").run(Number(avg.toFixed(2)),manufacturerId);
   const maker=await db.prepare("SELECT user_id FROM manufacturer_profiles WHERE id=?").get(manufacturerId);
@@ -124,30 +127,41 @@ router.get("/notifications", requireAuth, async (req, res) =>{
   res.json({notifications,unread:notifications.filter(n=>!n.read_at).length});
 });
 router.patch("/notifications/:id/read", requireAuth, async (req, res) =>{
-  await db.prepare("UPDATE notifications SET read_at=datetime('now') WHERE id=? AND user_id=?").run(Number(req.params.id),req.user.id);
+  await db.prepare("UPDATE notifications SET read_at=NOW() WHERE id=? AND user_id=?").run(Number(req.params.id),req.user.id);
   res.json({ok:true});
 });
-router.post("/notifications/read-all", requireAuth, async (req, res) =>{
-  await db.prepare("UPDATE notifications SET read_at=datetime('now') WHERE user_id=? AND read_at IS NULL").run(req.user.id);
-  res.json({ok:true});
+router.post("/notifications/read-all", requireAuth, async (req, res) => {
+  await db.prepare(`
+    UPDATE notifications
+    SET read_at = NOW()
+    WHERE user_id = ? AND read_at IS NULL
+  `).run(req.user.id);
+
+  res.json({ ok: true });
 });
 
 // Admin overview and moderation.
 router.get("/admin/overview", requireAuth, adminOnly, async (req, res) =>{
   const one = async (sql) => (await db.prepare(sql).get()).n;
-  const stats={
-    users:await one("SELECT COUNT(*) n FROM users"),
-    brands:await one("SELECT COUNT(*) n FROM users WHERE account_type='brand'"),
-    manufacturers:await one("SELECT COUNT(*) n FROM users WHERE account_type='manufacturer'"),
-    products:await one("SELECT COUNT(*) n FROM products"),
-    pendingVerifications:await one("SELECT COUNT(*) n FROM verification_submissions WHERE status='pending'"),
-    quotes:await one("SELECT COUNT(*) n FROM quote_requests"),
-    activeUsers:await one("SELECT COUNT(*) n FROM users WHERE last_login_at >= datetime('now','-30 days')"),
-    signupsToday:await one("SELECT COUNT(*) n FROM users WHERE date(created_at)=date('now')"),
-    signupsWeek:await one("SELECT COUNT(*) n FROM users WHERE created_at >= datetime('now','-7 days')"),
-    signupsMonth:await one("SELECT COUNT(*) n FROM users WHERE created_at >= datetime('now','-30 days')")
-  };
-  const registrations=await db.prepare(`SELECT date(created_at) day,COUNT(*) total FROM users WHERE created_at>=datetime('now','-29 days') GROUP BY date(created_at) ORDER BY day`).all();
+const stats = {
+  users: await one("SELECT COUNT(*) n FROM users"),
+  brands: await one("SELECT COUNT(*) n FROM users WHERE account_type='brand'"),
+  manufacturers: await one("SELECT COUNT(*) n FROM users WHERE account_type='manufacturer'"),
+  products: await one("SELECT COUNT(*) n FROM products"),
+  pendingVerifications: await one("SELECT COUNT(*) n FROM verification_submissions WHERE status='pending'"),
+  quotes: await one("SELECT COUNT(*) n FROM quote_requests"),
+  activeUsers: await one("SELECT COUNT(*) n FROM users WHERE last_login_at >= NOW() - INTERVAL '30 days'"),
+  signupsToday: await one("SELECT COUNT(*) n FROM users WHERE created_at::date = CURRENT_DATE"),
+  signupsWeek: await one("SELECT COUNT(*) n FROM users WHERE created_at >= NOW() - INTERVAL '7 days'"),
+  signupsMonth: await one("SELECT COUNT(*) n FROM users WHERE created_at >= NOW() - INTERVAL '30 days'")
+};
+ const registrations = await db.prepare(`
+  SELECT created_at::date AS day, COUNT(*) AS total
+  FROM users
+  WHERE created_at >= NOW() - INTERVAL '29 days'
+  GROUP BY created_at::date
+  ORDER BY day
+`).all();
   const activity=await db.prepare(`SELECT * FROM (
     SELECT 'signup' type, name title, email detail, created_at at FROM users
     UNION ALL SELECT 'quote' type, 'Quote request' title, product_type || ' · ' || quantity || ' units' detail, created_at at FROM quote_requests
@@ -179,7 +193,7 @@ router.patch("/admin/verifications/:id", requireAuth, adminOnly, async (req, res
   if(!["approved","rejected"].includes(status)) return res.status(400).json({error:"Invalid review decision."});
   const item=await db.prepare("SELECT * FROM verification_submissions WHERE id=?").get(Number(req.params.id));
   if(!item) return res.status(404).json({error:"Submission not found."});
-  await db.prepare("UPDATE verification_submissions SET status=?,admin_notes=?,reviewed_at=datetime('now') WHERE id=?").run(status,notes,item.id);
+  await db.prepare("UPDATE verification_submissions SET status=?,admin_notes=?,reviewed_at=NOW() WHERE id=?").run(status,notes,item.id);
   await db.prepare("UPDATE manufacturer_profiles SET verified=? WHERE id=?").run(status==="approved"?1:0,item.manufacturer_id);
   const maker=await db.prepare("SELECT user_id FROM manufacturer_profiles WHERE id=?").get(item.manufacturer_id);
   await notify(maker.user_id,"verification",status==="approved"?"Manufacturer verified":"Verification update",status==="approved"?"Your manufacturer profile is now verified.":`Your verification was not approved. ${notes}`,"manufacturer-dashboard.html");
